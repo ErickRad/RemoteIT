@@ -1,0 +1,2 @@
+# Lets the user logged in at the screen create RemoteIT's virtual mouse and keyboard.
+KERNEL=="uinput", SUBSYSTEM=="misc", TAG+="uaccess", OPTIONS+="static_node=uinput"

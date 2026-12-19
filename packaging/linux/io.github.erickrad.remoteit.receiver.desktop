@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=RemoteIT Receiver
+Comment=Control this computer from your phone
+Comment[pt_BR]=Controle este computador pelo celular
+Exec=/opt/remoteit-receiver/remoteit-receiver
+Icon=remoteit-receiver
+Terminal=false
+Categories=Network;RemoteAccess;
+StartupWMClass=io.github.erickrad.remoteit.receiver
