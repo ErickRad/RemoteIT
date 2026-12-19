@@ -58,8 +58,12 @@ class LinuxInput implements InputDriver {
 
   static final _libc = DynamicLibrary.process();
   static final _open = _libc
-      .lookupFunction<Int Function(Pointer<Utf8>, Int), int Function(Pointer<Utf8>, int)>('open');
-  static final _close = _libc.lookupFunction<Int Function(Int), int Function(int)>('close');
+      .lookupFunction<
+        Int Function(Pointer<Utf8>, Int),
+        int Function(Pointer<Utf8>, int)
+      >('open');
+  static final _close = _libc
+      .lookupFunction<Int Function(Int), int Function(int)>('close');
   static final _write = _libc
       .lookupFunction<
         IntPtr Function(Int, Pointer<Uint8>, Size),
@@ -81,7 +85,9 @@ class LinuxInput implements InputDriver {
   int _wheelX = 0, _wheelY = 0;
 
   static LinuxInput open(KeyboardLayout Function() layout) {
-    final fd = using((a) => _open(devicePath.toNativeUtf8(allocator: a), 0x801)); // O_WRONLY | O_NONBLOCK
+    final fd = using(
+      (a) => _open(devicePath.toNativeUtf8(allocator: a), 0x801),
+    ); // O_WRONLY | O_NONBLOCK
     if (fd < 0) {
       throw InputException(
         FileSystemEntity.typeSync(devicePath) == FileSystemEntityType.notFound
@@ -90,7 +96,8 @@ class LinuxInput implements InputDriver {
       );
     }
     var ok = true;
-    void set(int request, int value) => ok &= _ioctlInt(fd, request, value) >= 0;
+    void set(int request, int value) =>
+        ok &= _ioctlInt(fd, request, value) >= 0;
     const setEvent = 0x40045564, setKey = 0x40045565, setRel = 0x40045566;
     const setup = 0x405c5503, create = 0x5501;
     set(setEvent, _evKey);
@@ -102,7 +109,14 @@ class LinuxInput implements InputDriver {
     for (final code in buttons.values) {
       set(setKey, code);
     }
-    for (final code in [_relX, _relY, _relHWheel, _relWheel, _relWheelHiRes, _relHWheelHiRes]) {
+    for (final code in [
+      _relX,
+      _relY,
+      _relHWheel,
+      _relWheel,
+      _relWheelHiRes,
+      _relHWheelHiRes,
+    ]) {
       set(setRel, code);
     }
     using((a) {
@@ -171,13 +185,15 @@ class LinuxInput implements InputDriver {
       _emit([(_evKey, buttons[button]!, down ? 1 : 0)]);
 
   @override
-  void key(RemoteKey key, bool down) => _emit([(_evKey, keys[key]!, down ? 1 : 0)]);
+  void key(RemoteKey key, bool down) =>
+      _emit([(_evKey, keys[key]!, down ? 1 : 0)]);
 
   @override
   void text(String text) {
     final layout = _layout();
     for (final rune in text.runes) {
-      for (final s in layout.strokesFor(String.fromCharCode(rune)) ?? const <Stroke>[]) {
+      for (final s
+          in layout.strokesFor(String.fromCharCode(rune)) ?? const <Stroke>[]) {
         if (s.shift) _emit([(_evKey, _leftShift, 1)]);
         if (s.altGr) _emit([(_evKey, _rightAlt, 1)]);
         _emit([(_evKey, s.code, 1)]);

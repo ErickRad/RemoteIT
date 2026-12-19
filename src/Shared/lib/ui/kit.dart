@@ -45,15 +45,20 @@ abstract final class Txt {
     fontWeight: FontWeight.w500,
     height: 1.3,
   );
-  static const body = TextStyle(color: textSecondary, fontSize: 14.5, height: 1.4);
-
-  static TextStyle number(double size, {Color color = textPrimary}) => TextStyle(
-    color: color,
-    fontSize: size,
-    fontWeight: FontWeight.w700,
-    height: 1,
-    fontFeatures: const [FontFeature.tabularFigures()],
+  static const body = TextStyle(
+    color: textSecondary,
+    fontSize: 14.5,
+    height: 1.4,
   );
+
+  static TextStyle number(double size, {Color color = textPrimary}) =>
+      TextStyle(
+        color: color,
+        fontSize: size,
+        fontWeight: FontWeight.w700,
+        height: 1,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      );
 }
 
 class Wordmark extends StatelessWidget {
@@ -300,7 +305,10 @@ class AppSwitch extends StatelessWidget {
         child: const SizedBox.square(
           dimension: 24,
           child: DecoratedBox(
-            decoration: BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white,
+            ),
           ),
         ),
       ),
@@ -352,7 +360,9 @@ class Segmented<T> extends StatelessWidget {
                     style: TextStyle(
                       color: option == value ? textPrimary : textMuted,
                       fontSize: 13,
-                      fontWeight: option == value ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: option == value
+                          ? FontWeight.w700
+                          : FontWeight.w500,
                     ),
                   ),
                 ),
@@ -394,7 +404,11 @@ class StatusPill extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: color, fontSize: 12.5, fontWeight: FontWeight.w700),
+            style: TextStyle(
+              color: color,
+              fontSize: 12.5,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       ],
@@ -411,7 +425,8 @@ class PulseDot extends StatefulWidget {
   State<PulseDot> createState() => _PulseDotState();
 }
 
-class _PulseDotState extends State<PulseDot> with SingleTickerProviderStateMixin {
+class _PulseDotState extends State<PulseDot>
+    with SingleTickerProviderStateMixin {
   late final _c = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 900),
@@ -451,7 +466,10 @@ class _PulseDotState extends State<PulseDot> with SingleTickerProviderStateMixin
           duration: Motion.medium,
           width: 7,
           height: 7,
-          decoration: BoxDecoration(color: widget.color, shape: BoxShape.circle),
+          decoration: BoxDecoration(
+            color: widget.color,
+            shape: BoxShape.circle,
+          ),
         ),
       ),
     ),
@@ -475,7 +493,10 @@ class IconBadge extends StatelessWidget {
     width: size,
     height: size,
     alignment: Alignment.center,
-    decoration: const BoxDecoration(color: surfaceRaised, shape: BoxShape.circle),
+    decoration: const BoxDecoration(
+      color: surfaceRaised,
+      shape: BoxShape.circle,
+    ),
     child: Icon(icon, color: color, size: size * 0.5),
   );
 }

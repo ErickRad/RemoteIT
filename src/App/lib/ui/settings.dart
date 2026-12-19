@@ -10,12 +10,17 @@ class SettingsScreen extends StatelessWidget {
 
   Future<void> _setLock(BuildContext context, bool on) async {
     // Turning it on proves it works; turning it off proves who is asking.
-    final ok = await authenticate(state, on ? 'Turn on the lock' : 'Turn off the lock');
+    final ok = await authenticate(
+      state,
+      on ? 'Turn on the lock' : 'Turn off the lock',
+    );
     if (ok ?? !on) {
       state.settings = state.settings.copyWith(requireUnlock: on);
     } else if (ok == null && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Set up a screen lock on this phone first')),
+        const SnackBar(
+          content: Text('Set up a screen lock on this phone first'),
+        ),
       );
     }
   }
@@ -28,7 +33,12 @@ class SettingsScreen extends StatelessWidget {
         builder: (context, _) {
           final s = state.settings;
           return ListView(
-            padding: const EdgeInsets.fromLTRB(screenPadding, 8, screenPadding, 28),
+            padding: const EdgeInsets.fromLTRB(
+              screenPadding,
+              8,
+              screenPadding,
+              28,
+            ),
             children: [
               Align(
                 alignment: Alignment.centerLeft,
@@ -39,7 +49,10 @@ class SettingsScreen extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 10),
-              Semantics(header: true, child: const Text('Settings', style: Txt.title)),
+              Semantics(
+                header: true,
+                child: const Text('Settings', style: Txt.title),
+              ),
               const SizedBox(height: 20),
               Section(
                 title: 'Touchpad',
@@ -48,13 +61,15 @@ class SettingsScreen extends StatelessWidget {
                     icon: Icons.mouse_outlined,
                     title: 'Pointer speed',
                     value: s.pointerSpeed,
-                    onChanged: (v) => state.settings = s.copyWith(pointerSpeed: v),
+                    onChanged: (v) =>
+                        state.settings = s.copyWith(pointerSpeed: v),
                   ),
                   _Speed(
                     icon: Icons.swap_vert_rounded,
                     title: 'Scroll speed',
                     value: s.scrollSpeed,
-                    onChanged: (v) => state.settings = s.copyWith(scrollSpeed: v),
+                    onChanged: (v) =>
+                        state.settings = s.copyWith(scrollSpeed: v),
                   ),
                   _Speed(
                     icon: Icons.screen_rotation_alt_rounded,
@@ -67,7 +82,8 @@ class SettingsScreen extends StatelessWidget {
                     title: 'Natural scrolling',
                     subtitle: 'The page follows your fingers',
                     value: s.naturalScroll,
-                    onChanged: (v) => state.settings = s.copyWith(naturalScroll: v),
+                    onChanged: (v) =>
+                        state.settings = s.copyWith(naturalScroll: v),
                   ),
                   SwitchRow(
                     icon: Icons.vibration_rounded,
@@ -84,7 +100,8 @@ class SettingsScreen extends StatelessWidget {
                   SwitchRow(
                     icon: Icons.fingerprint_rounded,
                     title: 'Lock RemoteIT',
-                    subtitle: 'Ask for fingerprint, face or screen lock every time it opens',
+                    subtitle:
+                        'Ask for fingerprint, face or screen lock every time it opens',
                     value: s.requireUnlock,
                     onChanged: (v) => _setLock(context, v),
                   ),

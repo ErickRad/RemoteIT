@@ -86,7 +86,10 @@ class _LockScreenState extends State<_LockScreen> {
 
   Future<void> _ask() async {
     if (widget.state.authenticating) return;
-    final ok = await authenticate(widget.state, 'Unlock to control your computer');
+    final ok = await authenticate(
+      widget.state,
+      'Unlock to control your computer',
+    );
     if (!mounted) return;
     if (ok ?? false) {
       widget.state.unlock();

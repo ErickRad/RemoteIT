@@ -17,10 +17,11 @@ void main() {
     );
   });
 
-  void run(void Function(FakeAsync t, Duration Function() now) body) => fakeAsync((t) {
-    body(t, () => t.elapsed);
-    t.elapse(const Duration(seconds: 2));
-  });
+  void run(void Function(FakeAsync t, Duration Function() now) body) =>
+      fakeAsync((t) {
+        body(t, () => t.elapsed);
+        t.elapse(const Duration(seconds: 2));
+      });
   const ms = Duration(milliseconds: 1);
 
   test('tap clicks once', () {

@@ -10,7 +10,8 @@ String pairErrorText(PairError e) => switch (e) {
     'The computer did not answer. Check that RemoteIT Receiver is open and both are on the same network.',
   PairError.expiredCode => 'This code expired. Scan the one on the screen now.',
   PairError.denied => 'The computer refused the pairing.',
-  PairError.busy => 'The computer is busy with another pairing. Try again in a few seconds.',
+  PairError.busy =>
+    'The computer is busy with another pairing. Try again in a few seconds.',
   PairError.cancelled => 'Pairing cancelled.',
   PairError.network => 'The phone is not connected to a network.',
 };
@@ -103,7 +104,10 @@ class _PairSheetState extends State<_PairSheet> {
               const Center(child: CircularProgressIndicator()),
               const SizedBox(height: 20),
             ] else ...[
-              const Text('Does the computer show these same digits?', style: Txt.body),
+              const Text(
+                'Does the computer show these same digits?',
+                style: Txt.body,
+              ),
               const SizedBox(height: 18),
               PairingDigits(pairing.code),
               const SizedBox(height: 18),
@@ -198,7 +202,10 @@ class _AddressDialogState extends State<AddressDialog> {
       ],
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
       FilledButton(
         onPressed: _busy ? null : _find,
         child: Text(_busy ? 'Looking…' : 'Find'),

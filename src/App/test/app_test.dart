@@ -36,7 +36,8 @@ void main() {
   const mark = LiveText.mark;
 
   test('live text', () {
-    ({int backspaces, String text}) d(String a, String b) => LiveText.diff(a, b);
+    ({int backspaces, String text}) d(String a, String b) =>
+        LiveText.diff(a, b);
     expect(d(mark, '${mark}a'), (backspaces: 0, text: 'a'));
     expect(d('${mark}helo', '${mark}hello '), (backspaces: 1, text: 'lo '));
     expect(d('${mark}nao', '${mark}não'), (backspaces: 2, text: 'ão'));
@@ -62,7 +63,9 @@ void main() {
     expect(b.settings.pointerSpeed, 2);
     expect(b.locked, isTrue);
 
-    vault.data['state'] = jsonEncode({'settings': {'pointerSpeed': 9000}});
+    vault.data['state'] = jsonEncode({
+      'settings': {'pointerSpeed': 9000},
+    });
     expect((await AppState.load(vault, 'Phone')).settings.pointerSpeed, 4);
 
     vault.broken = true;

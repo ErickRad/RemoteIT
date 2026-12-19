@@ -95,15 +95,19 @@ class _KeyboardTabState extends State<KeyboardTab> {
     if (_modifiers.isNotEmpty) setState(_modifiers.clear);
   }
 
-  Widget _key(RemoteKey key, String semantics, {String? label, IconData? icon}) =>
-      KeyButton(
-        label: label,
-        icon: icon,
-        semantics: semantics,
-        haptics: _haptics,
-        repeats: true,
-        onPress: () => _press(key),
-      );
+  Widget _key(
+    RemoteKey key,
+    String semantics, {
+    String? label,
+    IconData? icon,
+  }) => KeyButton(
+    label: label,
+    icon: icon,
+    semantics: semantics,
+    haptics: _haptics,
+    repeats: true,
+    onPress: () => _press(key),
+  );
 
   Widget _row(List<Widget> keys) => Padding(
     padding: const EdgeInsets.only(bottom: 8),
@@ -155,7 +159,9 @@ class _KeyboardTabState extends State<KeyboardTab> {
             haptics: _haptics,
             selected: _modifiers.contains(key),
             onPress: () => setState(
-              () => _modifiers.contains(key) ? _modifiers.remove(key) : _modifiers.add(key),
+              () => _modifiers.contains(key)
+                  ? _modifiers.remove(key)
+                  : _modifiers.add(key),
             ),
           ),
       ]),
@@ -174,7 +180,11 @@ class _KeyboardTabState extends State<KeyboardTab> {
       _row([
         _key(RemoteKey.left, 'Left', icon: Icons.keyboard_arrow_left_rounded),
         _key(RemoteKey.down, 'Down', icon: Icons.keyboard_arrow_down_rounded),
-        _key(RemoteKey.right, 'Right', icon: Icons.keyboard_arrow_right_rounded),
+        _key(
+          RemoteKey.right,
+          'Right',
+          icon: Icons.keyboard_arrow_right_rounded,
+        ),
         _key(RemoteKey.pageDown, 'Page down', label: 'PgDn'),
       ]),
       SizedBox(

@@ -30,15 +30,80 @@ enum PointerButton { left, right, middle }
 
 /// Logical keys. The index goes over the wire: only append.
 enum RemoteKey {
-  escape, tab, enter, backspace, delete, insert, space, //
-  up, down, left, right, home, end, pageUp, pageDown,
-  control, shift, alt, meta,
-  f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12,
-  a, b, c, d, e, f, g, h, i, j, k, l, m, //
-  n, o, p, q, r, s, t, u, v, w, x, y, z,
-  digit0, digit1, digit2, digit3, digit4,
-  digit5, digit6, digit7, digit8, digit9,
-  volumeUp, volumeDown, mute, playPause, nextTrack, previousTrack, stop,
+  escape,
+  tab,
+  enter,
+  backspace,
+  delete,
+  insert,
+  space, //
+  up,
+  down,
+  left,
+  right,
+  home,
+  end,
+  pageUp,
+  pageDown,
+  control,
+  shift,
+  alt,
+  meta,
+  f1,
+  f2,
+  f3,
+  f4,
+  f5,
+  f6,
+  f7,
+  f8,
+  f9,
+  f10,
+  f11,
+  f12,
+  a,
+  b,
+  c,
+  d,
+  e,
+  f,
+  g,
+  h,
+  i,
+  j,
+  k,
+  l,
+  m, //
+  n,
+  o,
+  p,
+  q,
+  r,
+  s,
+  t,
+  u,
+  v,
+  w,
+  x,
+  y,
+  z,
+  digit0,
+  digit1,
+  digit2,
+  digit3,
+  digit4,
+  digit5,
+  digit6,
+  digit7,
+  digit8,
+  digit9,
+  volumeUp,
+  volumeDown,
+  mute,
+  playPause,
+  nextTrack,
+  previousTrack,
+  stop,
   printScreen,
 }
 
@@ -115,9 +180,8 @@ class ByteWriter {
 
   int get length => _b.length;
   void u8(int v) => _b.addByte(v);
-  void u32(int v) => _b.add(
-    (ByteData(4)..setUint32(0, v & 0xffffffff)).buffer.asUint8List(),
-  );
+  void u32(int v) =>
+      _b.add((ByteData(4)..setUint32(0, v & 0xffffffff)).buffer.asUint8List());
   void bytes(List<int> v) => _b.add(v);
   Uint8List done() => _b.toBytes();
 }
@@ -229,10 +293,7 @@ InputFrame decodeInput(ByteReader r) {
 /// Names come from other devices and are shown on screen.
 String cleanName(String raw, {String fallback = 'Unknown device'}) {
   final name = raw
-      .replaceAll(
-        RegExp(r'[\p{C}\p{Zl}\p{Zp}]', unicode: true),
-        '',
-      )
+      .replaceAll(RegExp(r'[\p{C}\p{Zl}\p{Zp}]', unicode: true), '')
       .trim();
   if (name.isEmpty) return fallback;
   return String.fromCharCodes(name.runes.take(40));
@@ -246,12 +307,18 @@ Uint8List encodeName(String name) {
   return utf8.encode(String.fromCharCodes(runes));
 }
 
-String decodeName(List<int> b) => cleanName(utf8.decode(b, allowMalformed: true));
+String decodeName(List<int> b) =>
+    cleanName(utf8.decode(b, allowMalformed: true));
 
 /// The 6 digits both screens show. The host commits to its nonce before seeing
 /// the client's, so nobody in the middle can search for a matching code.
 String pairingCode(List<int> handshakeHash, List<int> client, List<int> host) {
-  final d = sha256([...ascii.encode('RemoteIT code'), ...handshakeHash, ...client, ...host]);
+  final d = sha256([
+    ...ascii.encode('RemoteIT code'),
+    ...handshakeHash,
+    ...client,
+    ...host,
+  ]);
   final n = ByteData.sublistView(d).getUint32(0) % 1000000;
   return n.toString().padLeft(6, '0');
 }
@@ -332,7 +399,10 @@ class SecureChannel {
     head.buffer.asByteData()
       ..setUint32(0, id)
       ..setUint64(4, n);
-    return packet(PacketType.data, [...head, ...seal(_keys.send, n, message, ad: head)]);
+    return packet(PacketType.data, [
+      ...head,
+      ...seal(_keys.send, n, message, ad: head),
+    ]);
   }
 
   /// Throws [CryptoError] for forged, replayed or too old packets.

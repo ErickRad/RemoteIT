@@ -26,7 +26,14 @@ enum KeyboardLayout {
     10: '9(', 11: '0)', 12: '-_', 13: '=+', 51: ',<', 52: '.>',
   };
   static const _usKeys = {
-    7: '6^', 26: '[{', 27: ']}', 39: ';:', 40: '\'"', 41: '`~', 43: r'\|', 53: '/?', //
+    7: '6^',
+    26: '[{',
+    27: ']}',
+    39: ';:',
+    40: '\'"',
+    41: '`~',
+    43: r'\|',
+    53: '/?', //
   };
   static const _usIntlKeys = {
     26: '[{', 27: ']}', 39: ';:', 43: r'\|', 53: '/?', //
@@ -140,7 +147,11 @@ enum KeyboardLayout {
         r'^LayoutList=(.+)$',
         r'^VariantList=(.+)$',
       ),
-      ('/etc/default/keyboard', r'^XKBLAYOUT="?([^"\n]+)', r'^XKBVARIANT="?([^"\n]+)'),
+      (
+        '/etc/default/keyboard',
+        r'^XKBLAYOUT="?([^"\n]+)',
+        r'^XKBVARIANT="?([^"\n]+)',
+      ),
       (
         '/etc/X11/xorg.conf.d/00-keyboard.conf',
         r'"XkbLayout"\s+"([^"]+)"',

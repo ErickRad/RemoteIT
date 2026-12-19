@@ -71,7 +71,10 @@ class _TopBar extends StatelessWidget {
                 child: !host.listening
                     ? const StatusPill(label: 'Offline', color: statusCritical)
                     : device != null
-                    ? StatusPill(label: 'Controlled by $device', color: statusGood)
+                    ? StatusPill(
+                        label: 'Controlled by $device',
+                        color: statusGood,
+                      )
                     : const StatusPill(
                         label: 'Waiting for a phone',
                         color: accent,
@@ -119,7 +122,10 @@ class _Body extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: ListView(padding: padding, children: _spaced([...notices, ...details])),
+              child: ListView(
+                padding: padding,
+                children: _spaced([...notices, ...details]),
+              ),
             ),
           ],
         );
@@ -129,7 +135,10 @@ class _Body extends StatelessWidget {
 
   static List<Widget> _spaced(List<Widget> children) => [
     for (final (i, child) in children.indexed)
-      Padding(padding: EdgeInsets.only(top: i == 0 ? 0 : 24), child: child),
+      Padding(
+        padding: EdgeInsets.only(top: i == 0 ? 0 : 24),
+        child: child,
+      ),
   ];
 
   List<Widget> _notices() => [
@@ -159,7 +168,8 @@ class _Body extends StatelessWidget {
     if (receiver.saveFailed)
       Notice(
         title: 'Changes were not saved',
-        message: 'Check the disk space and permissions of ${receiver.store.directory.path}.',
+        message:
+            'Check the disk space and permissions of ${receiver.store.directory.path}.',
       ),
   ];
 }
@@ -196,9 +206,9 @@ class _UinputFix extends StatelessWidget {
           FilledButton(
             onPressed: () {
               Clipboard.setData(const ClipboardData(text: uinputFix));
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Command copied')),
-              );
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(const SnackBar(content: Text('Command copied')));
             },
             child: const Text('Copy command'),
           ),
@@ -240,7 +250,11 @@ class _PairCard extends StatelessWidget {
                     padding: EdgeInsets.zero,
                     semanticsLabel: 'Pairing QR Code',
                   )
-                : const Icon(Icons.wifi_off_rounded, size: 64, color: background),
+                : const Icon(
+                    Icons.wifi_off_rounded,
+                    size: 64,
+                    color: background,
+                  ),
           ),
         ),
         const SizedBox(height: 16),
@@ -330,7 +344,8 @@ class _Keyboard extends StatelessWidget {
       ControlRow(
         icon: Icons.keyboard_outlined,
         title: 'Layout of this computer',
-        subtitle: 'Pick the one your desktop uses, so typed text comes out right.',
+        subtitle:
+            'Pick the one your desktop uses, so typed text comes out right.',
         below: Segmented(
           value: receiver.layout,
           options: [for (final l in KeyboardLayout.values) (l, l.label)],
@@ -349,7 +364,11 @@ class _ThisComputer extends StatelessWidget {
   Widget build(BuildContext context) => Section(
     title: 'This computer',
     children: [
-      ControlRow(icon: Icons.computer_rounded, title: host.name, subtitle: 'Name'),
+      ControlRow(
+        icon: Icons.computer_rounded,
+        title: host.name,
+        subtitle: 'Name',
+      ),
       ControlRow(
         icon: Icons.lan_outlined,
         title: host.addresses.isEmpty ? 'Not connected' : host.addresses.first,

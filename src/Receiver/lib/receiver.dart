@@ -11,8 +11,13 @@ typedef DriverOpener = InputDriver Function(KeyboardLayout Function() layout);
 
 /// Glues the network host, the input driver and what is saved on disk.
 class Receiver extends ChangeNotifier implements InputSink {
-  Receiver(this.store, {this.openDriver = openInputDriver, int port = defaultPort})
-    : layout = store.layout ?? (Platform.isLinux ? KeyboardLayout.detect() : KeyboardLayout.us) {
+  Receiver(
+    this.store, {
+    this.openDriver = openInputDriver,
+    int port = defaultPort,
+  }) : layout =
+           store.layout ??
+           (Platform.isLinux ? KeyboardLayout.detect() : KeyboardLayout.us) {
     host = RemoteHost(
       identity: store.identity,
       name: cleanName(Platform.localHostname, fallback: 'Computer'),

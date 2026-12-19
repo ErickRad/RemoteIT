@@ -5,7 +5,8 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remoteit_shared/protocol.dart';
 import 'package:remoteit_shared/src/noise.dart' show randomBytes;
-import 'package:remoteit_shared/src/wire.dart' show Intent, PacketType, encodeName, packet;
+import 'package:remoteit_shared/src/wire.dart'
+    show Intent, PacketType, encodeName, packet;
 
 class FakeSink implements InputSink {
   int x = 0, y = 0, scrollX = 0, scrollY = 0;
@@ -26,14 +27,20 @@ class FakeSink implements InputSink {
   void button(PointerButton b, bool down) =>
       log.add('${b.name} ${down ? 'down' : 'up'} @$x,$y');
   @override
-  void key(RemoteKey k, bool down) => log.add('${k.name} ${down ? 'down' : 'up'}');
+  void key(RemoteKey k, bool down) =>
+      log.add('${k.name} ${down ? 'down' : 'up'}');
   @override
   void text(String t) => log.add('"$t"');
 }
 
 /// Sits between phone and receiver and misbehaves like bad Wi-Fi.
 class BadNetwork {
-  BadNetwork(this.target, {this.loss = 0, this.duplicate = 0, this.maxDelay = 0});
+  BadNetwork(
+    this.target, {
+    this.loss = 0,
+    this.duplicate = 0,
+    this.maxDelay = 0,
+  });
   final int target;
   double loss, duplicate;
   int maxDelay;
@@ -48,7 +55,10 @@ class BadNetwork {
     if (down || _random.nextDouble() < loss) return;
     final times = _random.nextDouble() < duplicate ? 2 : 1;
     for (var i = 0; i < times; i++) {
-      Timer(Duration(milliseconds: maxDelay == 0 ? 0 : _random.nextInt(maxDelay)), send);
+      Timer(
+        Duration(milliseconds: maxDelay == 0 ? 0 : _random.nextInt(maxDelay)),
+        send,
+      );
     }
   }
 
@@ -148,7 +158,10 @@ void main() {
     expect(host.devices.single.name, 'Phone');
 
     phone.connect(paired);
-    await until(() => phone.connected && host.activeDevice == 'Phone', 'session');
+    await until(
+      () => phone.connected && host.activeDevice == 'Phone',
+      'session',
+    );
     for (var i = 0; i < 100; i++) {
       phone.move(0.5, -0.25); // slow movement must not be rounded away
     }
@@ -173,35 +186,52 @@ void main() {
     addTearDown(thief.dispose);
     await expectLater(
       thief.pairWithLink(qr),
-      throwsA(isA<PairException>().having((e) => e.error, 'error', PairError.expiredCode)),
+      throwsA(
+        isA<PairException>().having(
+          (e) => e.error,
+          'error',
+          PairError.expiredCode,
+        ),
+      ),
     );
   });
 
-  test('nothing is lost, repeated or reordered on a terrible network', () async {
-    final paired = await phone.pairWithLink(link());
-    final net = BadNetwork(host.boundPort!, loss: 0.3, duplicate: 0.2, maxDelay: 30);
-    await net.start();
-    addTearDown(net.stop);
-    phone.connect(via(paired, net.port));
-    await until(() => phone.connected, 'session');
+  test(
+    'nothing is lost, repeated or reordered on a terrible network',
+    () async {
+      final paired = await phone.pairWithLink(link());
+      final net = BadNetwork(
+        host.boundPort!,
+        loss: 0.3,
+        duplicate: 0.2,
+        maxDelay: 30,
+      );
+      await net.start();
+      addTearDown(net.stop);
+      phone.connect(via(paired, net.port));
+      await until(() => phone.connected, 'session');
 
-    final expected = <String>[];
-    for (var i = 0; i < 150; i++) {
-      phone.move(3, 1);
-      phone.scroll(0, -0.1);
-      if (i % 10 == 0) {
-        phone.type('$i');
-        expected.add('"$i"');
+      final expected = <String>[];
+      for (var i = 0; i < 150; i++) {
+        phone.move(3, 1);
+        phone.scroll(0, -0.1);
+        if (i % 10 == 0) {
+          phone.type('$i');
+          expected.add('"$i"');
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 5));
       }
-      await Future<void>.delayed(const Duration(milliseconds: 5));
-    }
-    await until(
-      () => sink.x == 450 && sink.y == 150 && sink.log.length == expected.length,
-      'everything to arrive',
-    );
-    expect(sink.log, expected);
-    await until(() => sink.scrollY == -1800, 'scroll');
-  });
+      await until(
+        () =>
+            sink.x == 450 &&
+            sink.y == 150 &&
+            sink.log.length == expected.length,
+        'everything to arrive',
+      );
+      expect(sink.log, expected);
+      await until(() => sink.scrollY == -1800, 'scroll');
+    },
+  );
 
   test('long text survives in order', () async {
     phone.connect(await phone.pairWithLink(link()));
@@ -213,39 +243,45 @@ void main() {
     expect(got(), text);
   });
 
-  test('garbage and replays are ignored and do not stop the receiver', () async {
-    final paired = await phone.pairWithLink(link());
-    final net = BadNetwork(host.boundPort!);
-    await net.start();
-    addTearDown(net.stop);
-    phone.connect(via(paired, net.port));
-    await until(() => phone.connected);
-    phone.click(PointerButton.left);
-    await until(() => sink.log.length == 2);
+  test(
+    'garbage and replays are ignored and do not stop the receiver',
+    () async {
+      final paired = await phone.pairWithLink(link());
+      final net = BadNetwork(host.boundPort!);
+      await net.start();
+      addTearDown(net.stop);
+      phone.connect(via(paired, net.port));
+      await until(() => phone.connected);
+      phone.click(PointerButton.left);
+      await until(() => sink.log.length == 2);
 
-    final attacker = await RawDatagramSocket.bind(InternetAddress.loopbackIPv4, 0);
-    addTearDown(attacker.close);
-    void attack(List<int> d) =>
-        attacker.send(d, InternetAddress.loopbackIPv4, host.boundPort!);
-    for (final p in [...net.captured]) {
-      attack(p); // replays everything, hello included
-      attack([...p]..[p.length - 1] ^= 1);
-      attack(p.sublist(0, p.length ~/ 2));
-    }
-    final random = Random(1);
-    for (var i = 0; i < 500; i++) {
-      final junk = randomBytes(random.nextInt(80));
-      attack(i.isEven ? junk : packet(PacketType.values[i % 5], junk));
-    }
-    attack('1|1|move'.codeUnits); // what used to work, and to crash, in v1
-    attack('x'.codeUnits);
-    await Future<void>.delayed(const Duration(milliseconds: 300));
-    expect(sink.log.length, 2);
+      final attacker = await RawDatagramSocket.bind(
+        InternetAddress.loopbackIPv4,
+        0,
+      );
+      addTearDown(attacker.close);
+      void attack(List<int> d) =>
+          attacker.send(d, InternetAddress.loopbackIPv4, host.boundPort!);
+      for (final p in [...net.captured]) {
+        attack(p); // replays everything, hello included
+        attack([...p]..[p.length - 1] ^= 1);
+        attack(p.sublist(0, p.length ~/ 2));
+      }
+      final random = Random(1);
+      for (var i = 0; i < 500; i++) {
+        final junk = randomBytes(random.nextInt(80));
+        attack(i.isEven ? junk : packet(PacketType.values[i % 5], junk));
+      }
+      attack('1|1|move'.codeUnits); // what used to work, and to crash, in v1
+      attack('x'.codeUnits);
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(sink.log.length, 2);
 
-    phone.click(PointerButton.right);
-    await until(() => sink.log.length == 4, 'control to keep working');
-    expect(phone.connected, isTrue);
-  });
+      phone.click(PointerButton.right);
+      await until(() => sink.log.length == 4, 'control to keep working');
+      expect(phone.connected, isTrue);
+    },
+  );
 
   test('an unknown phone is refused', () async {
     phone.connect(via(await phone.pairWithLink(link()), host.boundPort!));
@@ -280,21 +316,36 @@ void main() {
       expect(host.devices.single.name, 'Phone');
     });
 
-    test('phone first, then the PC refuses; prompts cannot be spammed', () async {
-      final pairing = await phone.pairWithCode(found());
-      final result = expectLater(
-        pairing.confirm(),
-        throwsA(isA<PairException>().having((e) => e.error, 'error', PairError.denied)),
-      );
-      await Future<void>.delayed(const Duration(milliseconds: 50));
-      host.answerPairing(false);
-      await result;
-      expect(host.devices, isEmpty);
-      await expectLater(
-        phone.pairWithCode(found()),
-        throwsA(isA<PairException>().having((e) => e.error, 'error', PairError.busy)),
-      );
-    });
+    test(
+      'phone first, then the PC refuses; prompts cannot be spammed',
+      () async {
+        final pairing = await phone.pairWithCode(found());
+        final result = expectLater(
+          pairing.confirm(),
+          throwsA(
+            isA<PairException>().having(
+              (e) => e.error,
+              'error',
+              PairError.denied,
+            ),
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+        host.answerPairing(false);
+        await result;
+        expect(host.devices, isEmpty);
+        await expectLater(
+          phone.pairWithCode(found()),
+          throwsA(
+            isA<PairException>().having(
+              (e) => e.error,
+              'error',
+              PairError.busy,
+            ),
+          ),
+        );
+      },
+    );
 
     test('cancelling on the phone clears the prompt', () async {
       final pairing = await phone.pairWithCode(found());
@@ -305,30 +356,42 @@ void main() {
     });
   });
 
-  test('held buttons are released when the phone vanishes, then it reconnects', () async {
-    final paired = await phone.pairWithLink(link());
-    final devices = host.devices;
-    host.dispose();
-    host = await startHost(devices: devices, timeout: const Duration(seconds: 1));
-    final net = BadNetwork(host.boundPort!);
-    await net.start();
-    addTearDown(net.stop);
-    phone.connect(via(paired, net.port));
-    await until(() => phone.connected);
-    phone
-      ..button(PointerButton.left, true)
-      ..key(RemoteKey.shift, true);
-    await until(() => sink.log.length == 2);
-    net.down = true;
-    await until(() => sink.log.length == 4, 'release');
-    expect(sink.log.sublist(2), ['left up @0,0', 'shift up']);
-    expect(host.activeDevice, isNull);
-    await until(() => phone.state == LinkState.reconnecting, 'the phone to notice');
-    net.down = false;
-    await until(() => phone.connected && host.activeDevice != null, 'reconnection');
-    phone.click(PointerButton.left);
-    await until(() => sink.log.length == 6);
-  });
+  test(
+    'held buttons are released when the phone vanishes, then it reconnects',
+    () async {
+      final paired = await phone.pairWithLink(link());
+      final devices = host.devices;
+      host.dispose();
+      host = await startHost(
+        devices: devices,
+        timeout: const Duration(seconds: 1),
+      );
+      final net = BadNetwork(host.boundPort!);
+      await net.start();
+      addTearDown(net.stop);
+      phone.connect(via(paired, net.port));
+      await until(() => phone.connected);
+      phone
+        ..button(PointerButton.left, true)
+        ..key(RemoteKey.shift, true);
+      await until(() => sink.log.length == 2);
+      net.down = true;
+      await until(() => sink.log.length == 4, 'release');
+      expect(sink.log.sublist(2), ['left up @0,0', 'shift up']);
+      expect(host.activeDevice, isNull);
+      await until(
+        () => phone.state == LinkState.reconnecting,
+        'the phone to notice',
+      );
+      net.down = false;
+      await until(
+        () => phone.connected && host.activeDevice != null,
+        'reconnection',
+      );
+      phone.click(PointerButton.left);
+      await until(() => sink.log.length == 6);
+    },
+  );
 
   test('a second phone takes over; a revoked one is thrown out', () async {
     phone.connect(await phone.pairWithLink(link()));

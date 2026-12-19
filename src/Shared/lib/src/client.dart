@@ -104,7 +104,10 @@ Stream<FoundHost> discoverHosts({
     }
   }, onError: (Object _) {});
   ask();
-  final repeat = Timer.periodic(const Duration(milliseconds: 700), (_) => ask());
+  final repeat = Timer.periodic(
+    const Duration(milliseconds: 700),
+    (_) => ask(),
+  );
   final end = Timer(duration, out.close);
   try {
     yield* out.stream;
@@ -121,7 +124,12 @@ Future<RawDatagramSocket> _openSocket() async {
   return s;
 }
 
-void _trySend(RawDatagramSocket socket, Uint8List data, String address, int port) {
+void _trySend(
+  RawDatagramSocket socket,
+  Uint8List data,
+  String address,
+  int port,
+) {
   final ip = InternetAddress.tryParse(address);
   if (ip == null || ip.type != InternetAddressType.IPv4) return;
   try {
@@ -132,7 +140,15 @@ void _trySend(RawDatagramSocket socket, Uint8List data, String address, int port
 }
 
 class _Welcome {
-  _Welcome(this.status, this.channel, this.os, this.commitment, this.name, this.address, this.port);
+  _Welcome(
+    this.status,
+    this.channel,
+    this.os,
+    this.commitment,
+    this.name,
+    this.address,
+    this.port,
+  );
   final ReplyStatus status;
   final SecureChannel channel;
   final HostOs os;
@@ -175,7 +191,9 @@ class _Link {
           _onReply?.call(parsed.$2);
         case PacketType.data:
           final w = welcome;
-          if (w == null || SecureChannel.idOf(parsed.$2) != w.channel.id) return;
+          if (w == null || SecureChannel.idOf(parsed.$2) != w.channel.id) {
+            return;
+          }
           onMessage?.call(w.channel.unwrap(parsed.$2));
         default:
           return;
@@ -231,7 +249,10 @@ class _Link {
     }
 
     say();
-    final repeat = Timer.periodic(const Duration(milliseconds: 400), (_) => say());
+    final repeat = Timer.periodic(
+      const Duration(milliseconds: 400),
+      (_) => say(),
+    );
     final limit = Timer(timeout, () {
       if (!done.isCompleted) done.complete(null);
     });
@@ -278,7 +299,9 @@ class CodePairing {
   Timer? _repeat;
 
   /// Completes once both people confirmed the same code.
-  Future<PairedHost> confirm({Duration timeout = const Duration(seconds: 60)}) async {
+  Future<PairedHost> confirm({
+    Duration timeout = const Duration(seconds: 60),
+  }) async {
     _link.onMessage = (plain) {
       final r = ByteReader(plain);
       if (r.pick(ToClient.values) != ToClient.pairResult) return;
@@ -401,13 +424,20 @@ class RemoteClient extends ChangeNotifier {
     };
     void ask() => link.send([ToHost.pairNonce.index, ...nonce]);
     ask();
-    final repeat = Timer.periodic(const Duration(milliseconds: 400), (_) => ask());
+    final repeat = Timer.periodic(
+      const Duration(milliseconds: 400),
+      (_) => ask(),
+    );
     try {
       final hostNonce = await revealed.future.timeout(
         const Duration(seconds: 5),
         onTimeout: () => throw const PairException(PairError.unreachable),
       );
-      return CodePairing._(link, pairingCode(w.channel.hash, nonce, hostNonce), host);
+      return CodePairing._(
+        link,
+        pairingCode(w.channel.hash, nonce, hostNonce),
+        host,
+      );
     } catch (_) {
       link.close();
       rethrow;
@@ -565,7 +595,9 @@ class RemoteClient extends ChangeNotifier {
         case ToClient.pong:
           final sample = (_clock.elapsedMicroseconds & 0xffffffff) - r.u32();
           if (sample >= 0) {
-            _rtt = _rtt == null ? sample.toDouble() : _rtt! * 0.7 + sample * 0.3;
+            _rtt = _rtt == null
+                ? sample.toDouble()
+                : _rtt! * 0.7 + sample * 0.3;
             notifyListeners();
           }
         case ToClient.bye:

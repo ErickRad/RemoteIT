@@ -42,12 +42,17 @@ void main() {
       File('${directory.path}/receiver.json').writeAsStringSync('{"key": ');
       final s = Store(directory)..load();
       expect(s.devices, isEmpty);
-      expect(File('${directory.path}/receiver.json.damaged').existsSync(), isTrue);
+      expect(
+        File('${directory.path}/receiver.json.damaged').existsSync(),
+        isTrue,
+      );
       expect((Store(directory)..load()).identity.public, s.identity.public);
     });
   });
 
-  testWidgets('tells how to fix missing permission and removes phones', (tester) async {
+  testWidgets('tells how to fix missing permission and removes phones', (
+    tester,
+  ) async {
     for (final size in const [Size(1000, 720), Size(420, 800)]) {
       tester.view
         ..physicalSize = size
@@ -70,7 +75,12 @@ void main() {
       await tester.scrollUntilVisible(
         remove,
         200,
-        scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)).first,
+        scrollable: find
+            .descendant(
+              of: find.byType(ListView),
+              matching: find.byType(Scrollable),
+            )
+            .first,
       );
       await tester.ensureVisible(remove);
       await tester.pump();

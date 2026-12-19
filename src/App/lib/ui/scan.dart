@@ -18,7 +18,9 @@ class ScanScreen extends StatefulWidget {
 }
 
 class _ScanScreenState extends State<ScanScreen> {
-  final _camera = MobileScannerController(formats: const [BarcodeFormat.qrCode]);
+  final _camera = MobileScannerController(
+    formats: const [BarcodeFormat.qrCode],
+  );
   String _hint = 'Point at the code in RemoteIT Receiver';
   bool _problem = false;
   bool _busy = false;
@@ -80,7 +82,8 @@ class _ScanScreenState extends State<ScanScreen> {
               child: EmptyState(
                 icon: Icons.no_photography_outlined,
                 title: 'The camera is not available',
-                message: error.errorCode == MobileScannerErrorCode.permissionDenied
+                message:
+                    error.errorCode == MobileScannerErrorCode.permissionDenied
                     ? 'Allow the camera for RemoteIT in the system settings, or go back and pick the computer under Nearby.'
                     : 'Go back and pick the computer under Nearby: pairing works without the camera.',
               ),
@@ -123,7 +126,9 @@ class _ScanScreenState extends State<ScanScreen> {
                         )
                       else
                         Icon(
-                          _problem ? Icons.error_outline_rounded : Icons.qr_code_2_rounded,
+                          _problem
+                              ? Icons.error_outline_rounded
+                              : Icons.qr_code_2_rounded,
                           color: _problem ? statusWarning : accent,
                           size: 22,
                         ),

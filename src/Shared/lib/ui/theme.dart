@@ -27,10 +27,7 @@ ThemeData remoteItTheme() {
     canvasColor: background,
     splashFactory: InkRipple.splashFactory,
     dividerColor: hairline,
-    textTheme: text.apply(
-      bodyColor: textPrimary,
-      displayColor: textPrimary,
-    ),
+    textTheme: text.apply(bodyColor: textPrimary, displayColor: textPrimary),
     sliderTheme: SliderThemeData(
       activeTrackColor: accent,
       inactiveTrackColor: surfaceHigh,

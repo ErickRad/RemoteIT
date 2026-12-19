@@ -96,7 +96,9 @@ class TouchpadGestures {
     if (_returned) {
       _returned = false;
       _setLeft(false);
-      if (tapped && _mostFingers == 1) _click(PointerButton.left); // double click
+      if (tapped && _mostFingers == 1) {
+        _click(PointerButton.left); // double click
+      }
       return;
     }
     if (!tapped) return;

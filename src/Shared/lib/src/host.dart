@@ -168,17 +168,30 @@ class RemoteHost extends ChangeNotifier {
       error =
           'Could not open UDP port $port. Is another RemoteIT Receiver running? (${e.osError?.message ?? e.message})';
     }
-    _tick ??= Timer.periodic(const Duration(milliseconds: 500), (_) => _sweep());
+    _tick ??= Timer.periodic(
+      const Duration(milliseconds: 500),
+      (_) => _sweep(),
+    );
     await refreshAddresses();
     notifyListeners();
   }
 
   Future<void> refreshAddresses() async {
     try {
-      final virtual = RegExp(r'^(docker|br-|veth|virbr|vmnet|vEthernet|vbox)', caseSensitive: false);
+      final virtual = RegExp(
+        r'^(docker|br-|veth|virbr|vmnet|vEthernet|vbox)',
+        caseSensitive: false,
+      );
       final all = await NetworkInterface.list(type: InternetAddressType.IPv4);
-      all.sort((a, b) => (virtual.hasMatch(a.name) ? 1 : 0) - (virtual.hasMatch(b.name) ? 1 : 0));
-      final found = [for (final i in all) for (final a in i.addresses) a.address];
+      all.sort(
+        (a, b) =>
+            (virtual.hasMatch(a.name) ? 1 : 0) -
+            (virtual.hasMatch(b.name) ? 1 : 0),
+      );
+      final found = [
+        for (final i in all)
+          for (final a in i.addresses) a.address,
+      ];
       if (!listEquals(found, addresses)) {
         addresses = found;
         notifyListeners();
@@ -335,7 +348,8 @@ class RemoteHost extends ChangeNotifier {
             : ReplyStatus.confirmCode;
     }
 
-    final accepted = status == ReplyStatus.ok || status == ReplyStatus.confirmCode;
+    final accepted =
+        status == ReplyStatus.ok || status == ReplyStatus.confirmCode;
     var sessionId = 0;
     while (sessionId == 0 || _sessions.containsKey(sessionId)) {
       sessionId = ByteData.sublistView(randomBytes(4)).getUint32(0);
@@ -465,7 +479,10 @@ class RemoteHost extends ChangeNotifier {
     _active = s;
     final i = _indexOf(s.peer);
     if (i >= 0) {
-      _devices[i] = _devices[i].copyWith(name: s.name, lastSeen: DateTime.now());
+      _devices[i] = _devices[i].copyWith(
+        name: s.name,
+        lastSeen: DateTime.now(),
+      );
       onDevicesChanged?.call(devices);
     }
     notifyListeners();
@@ -577,5 +594,7 @@ class _RateLimiter {
 }
 
 /// Shared by discovery and tests.
-Uint8List discoverPacket(List<int> nonce) =>
-    packet(PacketType.discover, [...nonce, ...Uint8List(max(0, 120 - nonce.length))]);
+Uint8List discoverPacket(List<int> nonce) => packet(PacketType.discover, [
+  ...nonce,
+  ...Uint8List(max(0, 120 - nonce.length)),
+]);

@@ -49,7 +49,11 @@ class MediaTab extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               row(120, [
-                key(RemoteKey.previousTrack, Icons.skip_previous_rounded, 'Previous track'),
+                key(
+                  RemoteKey.previousTrack,
+                  Icons.skip_previous_rounded,
+                  'Previous track',
+                ),
                 key(
                   RemoteKey.playPause,
                   Icons.play_arrow_rounded,
@@ -68,15 +72,32 @@ class MediaTab extends StatelessWidget {
                   repeats: true,
                 ),
                 key(RemoteKey.mute, Icons.volume_off_rounded, 'Mute'),
-                key(RemoteKey.volumeUp, Icons.volume_up_rounded, 'Volume up', repeats: true),
+                key(
+                  RemoteKey.volumeUp,
+                  Icons.volume_up_rounded,
+                  'Volume up',
+                  repeats: true,
+                ),
               ]),
               const SizedBox(height: 28),
               const Text('Presentation', style: Txt.sectionHeader),
               const SizedBox(height: 10),
               row(84, [
-                key(RemoteKey.pageUp, Icons.chevron_left_rounded, 'Previous slide'),
-                key(RemoteKey.f5, Icons.slideshow_rounded, 'Start presentation'),
-                key(RemoteKey.pageDown, Icons.chevron_right_rounded, 'Next slide'),
+                key(
+                  RemoteKey.pageUp,
+                  Icons.chevron_left_rounded,
+                  'Previous slide',
+                ),
+                key(
+                  RemoteKey.f5,
+                  Icons.slideshow_rounded,
+                  'Start presentation',
+                ),
+                key(
+                  RemoteKey.pageDown,
+                  Icons.chevron_right_rounded,
+                  'Next slide',
+                ),
               ]),
             ],
           ),

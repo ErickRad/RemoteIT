@@ -12,11 +12,18 @@ import 'package:remoteit_shared/protocol.dart';
 void main() {
   late final user32 = DynamicLibrary.open('user32.dll');
   late final getCursor = user32
-      .lookupFunction<Int32 Function(Pointer<Int32>), int Function(Pointer<Int32>)>('GetCursorPos');
+      .lookupFunction<
+        Int32 Function(Pointer<Int32>),
+        int Function(Pointer<Int32>)
+      >('GetCursorPos');
   late final setCursor = user32
-      .lookupFunction<Int32 Function(Int32, Int32), int Function(int, int)>('SetCursorPos');
+      .lookupFunction<Int32 Function(Int32, Int32), int Function(int, int)>(
+        'SetCursorPos',
+      );
   late final keyState = user32
-      .lookupFunction<Int16 Function(Int32), int Function(int)>('GetAsyncKeyState');
+      .lookupFunction<Int16 Function(Int32), int Function(int)>(
+        'GetAsyncKeyState',
+      );
 
   (int, int) cursor() => using((a) {
     final p = a<Int32>(2);

@@ -76,7 +76,12 @@ class KeyPair {
 Uint8List _nonce(int n) =>
     Uint8List(12)..buffer.asByteData().setUint64(4, n, Endian.little);
 
-Uint8List seal(List<int> key, int n, List<int> plain, {List<int> ad = const []}) {
+Uint8List seal(
+  List<int> key,
+  int n,
+  List<int> plain, {
+  List<int> ad = const [],
+}) {
   final box = _chacha.encryptSync(
     plain,
     secretKey: SecretKeyData(key),
@@ -86,7 +91,12 @@ Uint8List seal(List<int> key, int n, List<int> plain, {List<int> ad = const []})
   return Uint8List.fromList([...box.cipherText, ...box.mac.bytes]);
 }
 
-Uint8List open(List<int> key, int n, List<int> sealed, {List<int> ad = const []}) {
+Uint8List open(
+  List<int> key,
+  int n,
+  List<int> sealed, {
+  List<int> ad = const [],
+}) {
   final split = sealed.length - _tagLength;
   if (split < 0) throw const CryptoError('too short');
   try {
@@ -166,7 +176,11 @@ class _Symmetric {
 
 /// Directional transport keys plus the handshake hash that binds them.
 class NoiseKeys {
-  const NoiseKeys({required this.send, required this.receive, required this.hash});
+  const NoiseKeys({
+    required this.send,
+    required this.receive,
+    required this.hash,
+  });
   final Uint8List send;
   final Uint8List receive;
   final Uint8List hash;

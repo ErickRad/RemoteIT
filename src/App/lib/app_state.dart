@@ -106,8 +106,11 @@ class AppState extends ChangeNotifier {
     try {
       final key = await vault.read('identity');
       if (key != null) identity = KeyPair(base64.decode(key));
-      final json = jsonDecode(await vault.read('state') ?? '{}') as Map<String, dynamic>;
-      settings = Settings.fromJson(json['settings'] as Map<String, dynamic>? ?? {});
+      final json =
+          jsonDecode(await vault.read('state') ?? '{}') as Map<String, dynamic>;
+      settings = Settings.fromJson(
+        json['settings'] as Map<String, dynamic>? ?? {},
+      );
       hosts = [
         for (final h in json['hosts'] as List? ?? [])
           PairedHost(

@@ -23,7 +23,8 @@ class Store {
   List<PairedDevice> devices = [];
   KeyboardLayout? layout;
 
-  File get _file => File('${directory.path}${Platform.pathSeparator}receiver.json');
+  File get _file =>
+      File('${directory.path}${Platform.pathSeparator}receiver.json');
 
   void load() {
     if (!_file.existsSync()) {

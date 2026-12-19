@@ -21,7 +21,9 @@ class WindowsInput implements InputDriver {
         int Function(int, Pointer<Uint8>, int)
       >('SendInput');
   static final _mapVirtualKey = _user32
-      .lookupFunction<Uint32 Function(Uint32, Uint32), int Function(int, int)>('MapVirtualKeyW');
+      .lookupFunction<Uint32 Function(Uint32, Uint32), int Function(int, int)>(
+        'MapVirtualKeyW',
+      );
 
   static const keys = {
     RemoteKey.escape: 0x1b, RemoteKey.tab: 0x09, RemoteKey.enter: 0x0d, //
@@ -73,7 +75,12 @@ class WindowsInput implements InputDriver {
     });
   }
 
-  static void Function(ByteData) _mouse(int flags, {int dx = 0, int dy = 0, int data = 0}) =>
+  static void Function(ByteData) _mouse(
+    int flags, {
+    int dx = 0,
+    int dy = 0,
+    int data = 0,
+  }) =>
       (b) => b
         ..setUint32(0, 0, Endian.little) // INPUT_MOUSE
         ..setInt32(8, dx, Endian.little)

@@ -30,7 +30,8 @@ class _TouchpadTabState extends State<TouchpadTab> {
       d.dy * _settings.pointerSpeed,
     ),
     onScroll: (d) {
-      final k = _settings.scrollSpeed / _notch * (_settings.naturalScroll ? -1 : 1);
+      final k =
+          _settings.scrollSpeed / _notch * (_settings.naturalScroll ? -1 : 1);
       _client.scroll(d.dx * k, d.dy * k);
     },
     onButton: _client.button,
@@ -75,12 +76,15 @@ class _TouchpadTabState extends State<TouchpadTab> {
     _lastSample = null;
     setState(() {
       _noGyro = false;
-      _gyro = gyroscopeEventStream(
-        samplingPeriod: SensorInterval.gameInterval,
-      ).listen(_onGyro, onError: (Object _) {
-        _stopAir();
-        if (mounted) setState(() => _noGyro = true);
-      }, cancelOnError: true);
+      _gyro = gyroscopeEventStream(samplingPeriod: SensorInterval.gameInterval)
+          .listen(
+            _onGyro,
+            onError: (Object _) {
+              _stopAir();
+              if (mounted) setState(() => _noGyro = true);
+            },
+            cancelOnError: true,
+          );
     });
   }
 
@@ -88,7 +92,10 @@ class _TouchpadTabState extends State<TouchpadTab> {
     final last = _lastSample;
     _lastSample = e.timestamp;
     if (last == null) return;
-    final seconds = (e.timestamp.difference(last).inMicroseconds / 1e6).clamp(0.0, 0.1);
+    final seconds = (e.timestamp.difference(last).inMicroseconds / 1e6).clamp(
+      0.0,
+      0.1,
+    );
     // Below this the hand is still and the sensor only drifts.
     double rate(double v) => v.abs() < 0.02 ? 0 : v;
     final k = 1600 * _settings.airSpeed * seconds; // pixels per radian
@@ -103,7 +110,8 @@ class _TouchpadTabState extends State<TouchpadTab> {
       label: 'Touchpad',
       child: Listener(
         behavior: HitTestBehavior.opaque,
-        onPointerDown: (e) => _gestures.down(e.pointer, e.localPosition, e.timeStamp),
+        onPointerDown: (e) =>
+            _gestures.down(e.pointer, e.localPosition, e.timeStamp),
         onPointerMove: (e) => _gestures.move(e.pointer, e.localPosition),
         onPointerUp: (e) => _gestures.up(e.pointer, e.timeStamp),
         onPointerCancel: (_) => _gestures.cancel(),
@@ -144,7 +152,9 @@ class _TouchpadTabState extends State<TouchpadTab> {
             const SizedBox(width: 10),
             Flexible(
               child: Text(
-                _gyro != null ? 'Air mouse on: point with the phone' : 'Air mouse',
+                _gyro != null
+                    ? 'Air mouse on: point with the phone'
+                    : 'Air mouse',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: Txt.label.copyWith(
@@ -261,7 +271,10 @@ class _MouseButtonState extends State<_MouseButton> {
                   borderRadius: BorderRadius.circular(3),
                 ),
               )
-            : Text(widget.label, style: Txt.label.copyWith(color: textSecondary)),
+            : Text(
+                widget.label,
+                style: Txt.label.copyWith(color: textSecondary),
+              ),
       ),
     ),
   );

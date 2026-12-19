@@ -9,63 +9,75 @@ import 'package:remote_receiver/input/keyboard_layout.dart';
 /// to turn keys into characters, so the tables are checked against the truth.
 class Xkb {
   Xkb(this.lib, String layout, String variant) {
-    final ctx = lib.lookupFunction<
-      Pointer<Void> Function(Int),
-      Pointer<Void> Function(int)
-    >('xkb_context_new')(0);
+    final ctx = lib
+        .lookupFunction<
+          Pointer<Void> Function(Int),
+          Pointer<Void> Function(int)
+        >('xkb_context_new')(0);
     final names = calloc<Pointer<Utf8>>(5);
     names[0] = 'evdev'.toNativeUtf8();
     names[1] = (layout == 'br' ? 'abnt2' : 'pc105').toNativeUtf8();
     names[2] = layout.toNativeUtf8();
     names[3] = variant.toNativeUtf8();
     names[4] = ''.toNativeUtf8();
-    final keymap = lib.lookupFunction<
-      Pointer<Void> Function(Pointer<Void>, Pointer<Pointer<Utf8>>, Int),
-      Pointer<Void> Function(Pointer<Void>, Pointer<Pointer<Utf8>>, int)
-    >('xkb_keymap_new_from_names')(ctx, names, 0);
+    final keymap = lib
+        .lookupFunction<
+          Pointer<Void> Function(Pointer<Void>, Pointer<Pointer<Utf8>>, Int),
+          Pointer<Void> Function(Pointer<Void>, Pointer<Pointer<Utf8>>, int)
+        >('xkb_keymap_new_from_names')(ctx, names, 0);
     expect(keymap, isNot(nullptr));
-    state = lib.lookupFunction<
-      Pointer<Void> Function(Pointer<Void>),
-      Pointer<Void> Function(Pointer<Void>)
-    >('xkb_state_new')(keymap);
-    final table = lib.lookupFunction<
-      Pointer<Void> Function(Pointer<Void>, Pointer<Utf8>, Int),
-      Pointer<Void> Function(Pointer<Void>, Pointer<Utf8>, int)
-    >('xkb_compose_table_new_from_locale')(ctx, 'en_US.UTF-8'.toNativeUtf8(), 0);
+    state = lib
+        .lookupFunction<
+          Pointer<Void> Function(Pointer<Void>),
+          Pointer<Void> Function(Pointer<Void>)
+        >('xkb_state_new')(keymap);
+    final table = lib
+        .lookupFunction<
+          Pointer<Void> Function(Pointer<Void>, Pointer<Utf8>, Int),
+          Pointer<Void> Function(Pointer<Void>, Pointer<Utf8>, int)
+        >(
+          'xkb_compose_table_new_from_locale',
+        )(ctx, 'en_US.UTF-8'.toNativeUtf8(), 0);
     expect(table, isNot(nullptr));
-    compose = lib.lookupFunction<
-      Pointer<Void> Function(Pointer<Void>, Int),
-      Pointer<Void> Function(Pointer<Void>, int)
-    >('xkb_compose_state_new')(table, 0);
+    compose = lib
+        .lookupFunction<
+          Pointer<Void> Function(Pointer<Void>, Int),
+          Pointer<Void> Function(Pointer<Void>, int)
+        >('xkb_compose_state_new')(table, 0);
   }
 
   final DynamicLibrary lib;
   late final Pointer<Void> state, compose;
 
-  late final _update = lib.lookupFunction<
-    Int Function(Pointer<Void>, Uint32, Int),
-    int Function(Pointer<Void>, int, int)
-  >('xkb_state_update_key');
-  late final _sym = lib.lookupFunction<
-    Uint32 Function(Pointer<Void>, Uint32),
-    int Function(Pointer<Void>, int)
-  >('xkb_state_key_get_one_sym');
-  late final _utf8 = lib.lookupFunction<
-    Int Function(Pointer<Void>, Uint32, Pointer<Utf8>, Size),
-    int Function(Pointer<Void>, int, Pointer<Utf8>, int)
-  >('xkb_state_key_get_utf8');
-  late final _feed = lib.lookupFunction<
-    Int Function(Pointer<Void>, Uint32),
-    int Function(Pointer<Void>, int)
-  >('xkb_compose_state_feed');
-  late final _status = lib.lookupFunction<
-    Int Function(Pointer<Void>),
-    int Function(Pointer<Void>)
-  >('xkb_compose_state_get_status');
-  late final _composed = lib.lookupFunction<
-    Int Function(Pointer<Void>, Pointer<Utf8>, Size),
-    int Function(Pointer<Void>, Pointer<Utf8>, int)
-  >('xkb_compose_state_get_utf8');
+  late final _update = lib
+      .lookupFunction<
+        Int Function(Pointer<Void>, Uint32, Int),
+        int Function(Pointer<Void>, int, int)
+      >('xkb_state_update_key');
+  late final _sym = lib
+      .lookupFunction<
+        Uint32 Function(Pointer<Void>, Uint32),
+        int Function(Pointer<Void>, int)
+      >('xkb_state_key_get_one_sym');
+  late final _utf8 = lib
+      .lookupFunction<
+        Int Function(Pointer<Void>, Uint32, Pointer<Utf8>, Size),
+        int Function(Pointer<Void>, int, Pointer<Utf8>, int)
+      >('xkb_state_key_get_utf8');
+  late final _feed = lib
+      .lookupFunction<
+        Int Function(Pointer<Void>, Uint32),
+        int Function(Pointer<Void>, int)
+      >('xkb_compose_state_feed');
+  late final _status = lib
+      .lookupFunction<Int Function(Pointer<Void>), int Function(Pointer<Void>)>(
+        'xkb_compose_state_get_status',
+      );
+  late final _composed = lib
+      .lookupFunction<
+        Int Function(Pointer<Void>, Pointer<Utf8>, Size),
+        int Function(Pointer<Void>, Pointer<Utf8>, int)
+      >('xkb_compose_state_get_utf8');
 
   String type(List<Stroke> strokes) => using((a) {
     final buffer = a<Uint8>(32).cast<Utf8>();
@@ -117,13 +129,17 @@ void main() {
           _ => c,
         };
         // US has no accents: the plain letter stands in.
-        final approximated = layout == KeyboardLayout.us && c.codeUnitAt(0) > 127;
+        final approximated =
+            layout == KeyboardLayout.us && c.codeUnitAt(0) > 127;
         if (got != plain && !approximated) wrong.add('$c -> $got');
       }
       expect(wrong, isEmpty);
       for (var i = 32; i < 127; i++) {
-        expect(layout.strokesFor(String.fromCharCode(i)), isNotNull,
-            reason: 'ASCII ${String.fromCharCode(i)}');
+        expect(
+          layout.strokesFor(String.fromCharCode(i)),
+          isNotNull,
+          reason: 'ASCII ${String.fromCharCode(i)}',
+        );
       }
       for (final c in 'áàâãéêíóôõúüçÁÃÇ'.split('')) {
         expect(layout.strokesFor(c), isNotNull, reason: c);

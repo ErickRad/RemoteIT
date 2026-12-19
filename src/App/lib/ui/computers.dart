@@ -56,7 +56,9 @@ class _ComputersScreenState extends State<ComputersScreen> {
     if (_searching) return;
     _searching = true;
     final seen = <String>{};
-    await for (final h in discoverHosts(alsoAsk: state.hosts.map((h) => h.address))) {
+    await for (final h in discoverHosts(
+      alsoAsk: state.hosts.map((h) => h.address),
+    )) {
       if (!mounted) return;
       final id = base64Key(h.publicKey);
       seen.add(id);
@@ -124,7 +126,9 @@ class _ComputersScreenState extends State<ComputersScreen> {
       context: context,
       builder: (context) => AlertDialog(
         title: Text('Forget ${host.name}?'),
-        content: const Text('You will have to pair with it again to control it.'),
+        content: const Text(
+          'You will have to pair with it again to control it.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
@@ -161,7 +165,12 @@ class _ComputersScreenState extends State<ComputersScreen> {
             backgroundColor: surfaceHigh,
             onRefresh: _search,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(screenPadding, 8, screenPadding, 28),
+              padding: const EdgeInsets.fromLTRB(
+                screenPadding,
+                8,
+                screenPadding,
+                28,
+              ),
               children: [
                 Row(
                   children: [
@@ -169,7 +178,8 @@ class _ComputersScreenState extends State<ComputersScreen> {
                     const Spacer(),
                     IconButton(
                       tooltip: 'Settings',
-                      onPressed: () => Navigator.push(context, _page(SettingsScreen(state))),
+                      onPressed: () =>
+                          Navigator.push(context, _page(SettingsScreen(state))),
                       icon: const Icon(Icons.tune_rounded),
                     ),
                   ],
@@ -198,12 +208,16 @@ class _ComputersScreenState extends State<ComputersScreen> {
                       for (final h in paired)
                         ControlRow(
                           icon: osIcon(h.os),
-                          iconColor: _found.containsKey(h.id) ? accent : textMuted,
+                          iconColor: _found.containsKey(h.id)
+                              ? accent
+                              : textMuted,
                           title: h.name,
                           subtitle: _found.containsKey(h.id)
                               ? 'Ready to connect'
                               : 'Not found on this network',
-                          subtitleColor: _found.containsKey(h.id) ? statusGood : textMuted,
+                          subtitleColor: _found.containsKey(h.id)
+                              ? statusGood
+                              : textMuted,
                           onTap: () => _open(h),
                           control: IconButton(
                             tooltip: 'Forget ${h.name}',
@@ -231,7 +245,10 @@ class _ComputersScreenState extends State<ComputersScreen> {
                         onTap: () => _pair(h),
                         control: const Text(
                           'Pair',
-                          style: TextStyle(color: accent, fontWeight: FontWeight.w700),
+                          style: TextStyle(
+                            color: accent,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     if (nearby.isEmpty)
