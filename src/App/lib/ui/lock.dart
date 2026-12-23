@@ -102,7 +102,6 @@ class _LockScreenState extends State<_LockScreen> {
   Widget build(BuildContext context) => Scaffold(
     body: Center(
       child: EmptyState(
-        icon: Icons.lock_outline_rounded,
         title: 'RemoteIT is locked',
         message: _unavailable
             ? 'This phone has no screen lock. Set one up in the system settings to unlock RemoteIT.'

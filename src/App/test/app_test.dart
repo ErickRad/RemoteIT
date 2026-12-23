@@ -4,10 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:remote_it/app_state.dart';
 import 'package:remote_it/live_text.dart';
+import 'package:remote_it/ui/bluetooth.dart';
+import 'package:remote_it/ui/computer.dart';
 import 'package:remote_it/ui/control.dart';
 import 'package:remote_it/ui/keyboard.dart';
 import 'package:remote_it/ui/media.dart';
 import 'package:remote_it/ui/settings.dart';
+import 'package:remote_it/ui/shortcut_editor.dart';
 import 'package:remote_it/ui/touchpad.dart';
 import 'package:remoteit_shared/protocol.dart';
 import 'package:remoteit_shared/ui.dart';
@@ -55,13 +58,56 @@ void main() {
     final a = await AppState.load(vault, 'Phone');
     a
       ..addAndConnect(desk())
-      ..settings = a.settings.copyWith(pointerSpeed: 2, requireUnlock: true);
+      ..settings = a.settings.copyWith(
+        pointerSpeed: 2,
+        requireUnlock: true,
+        edgeScroll: true,
+        shortcuts: const [
+          Shortcut('New tab', [RemoteKey.control, RemoteKey.t]),
+        ],
+      );
     await Future<void>.delayed(Duration.zero);
     final b = await AppState.load(vault, 'Phone');
     expect(b.hosts.single.id, a.hosts.single.id);
     expect(b.client.identity.public, a.client.identity.public);
     expect(b.settings.pointerSpeed, 2);
     expect(b.locked, isTrue);
+    expect(b.settings.edgeScroll, isTrue);
+    expect(b.settings.shortcuts.single.label, 'New tab');
+    expect(b.settings.shortcuts.single.keys, [RemoteKey.control, RemoteKey.t]);
+
+    // Wake addresses and the last computer stay, and go with the computer.
+    final saved = jsonDecode(vault.data['state']!) as Map<String, dynamic>;
+    final id = a.hosts.single.id;
+    vault.data['state'] = jsonEncode({
+      ...saved,
+      'wake': {
+        id: ['aa:bb:cc:dd:ee:ff'],
+      },
+      'last': id,
+    });
+    final w = await AppState.load(vault, 'Phone');
+    w.settings = w.settings.copyWith(
+      leftHanded: true,
+      snippets: ['hello'],
+      links: ['https://a.org'],
+    );
+    await Future<void>.delayed(Duration.zero);
+    final x = await AppState.load(vault, 'Phone');
+    expect(x.macsOf(x.hosts.single), ['aa:bb:cc:dd:ee:ff']);
+    expect(x.lastHost, id);
+    expect(x.settings.leftHanded, isTrue);
+    expect(x.settings.scrollTicks, isTrue);
+    expect(x.settings.snippets, ['hello']);
+    expect(x.settings.links, ['https://a.org']);
+    x.forget(x.hosts.single);
+    await Future<void>.delayed(Duration.zero);
+    final y = await AppState.load(vault, 'Phone');
+    expect(y.lastHost, isNull);
+    expect(jsonDecode(vault.data['state']!)['wake'], isEmpty);
+    for (final s in [w, x, y]) {
+      s.dispose();
+    }
 
     vault.data['state'] = jsonEncode({
       'settings': {'pointerSpeed': 9000},
@@ -73,6 +119,34 @@ void main() {
     expect(c.hosts, isEmpty);
     expect(vault.data['identity'], isNotNull);
     a.dispose();
+  });
+
+  test('finds the link in shared text', () {
+    expect(linkIn('Look: https://a.com/x?y=1 nice'), 'https://a.com/x?y=1');
+    expect(linkIn('no link, file:///etc'), isNull);
+  });
+
+  testWidgets('a shortcut is built from what was picked', (tester) async {
+    Shortcut? made;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: remoteItTheme(),
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () async => made = await showShortcutEditor(context),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Shift'));
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(made!.label, 'Ctrl + Shift + T');
+    expect(made!.keys, [RemoteKey.control, RemoteKey.shift, RemoteKey.t]);
   });
 
   for (final (name, size, scale) in const [
@@ -93,9 +167,12 @@ void main() {
       for (final screen in [
         SettingsScreen(state),
         ControlScreen(state),
+        BluetoothScreen(state),
         Scaffold(body: TouchpadTab(state)),
         Scaffold(body: KeyboardTab(state)),
         Scaffold(body: MediaTab(state)),
+        Scaffold(body: ComputerTab(state)),
+        Scaffold(body: TouchpadTab(state, fullscreen: true)),
       ]) {
         await tester.pumpWidget(
           MaterialApp(key: UniqueKey(), theme: remoteItTheme(), home: screen),

@@ -80,7 +80,6 @@ class _ScanScreenState extends State<ScanScreen> {
             color: background,
             child: Center(
               child: EmptyState(
-                icon: Icons.no_photography_outlined,
                 title: 'The camera is not available',
                 message:
                     error.errorCode == MobileScannerErrorCode.permissionDenied
@@ -129,7 +128,7 @@ class _ScanScreenState extends State<ScanScreen> {
                           _problem
                               ? Icons.error_outline_rounded
                               : Icons.qr_code_2_rounded,
-                          color: _problem ? statusWarning : accent,
+                          color: _problem ? statusWarning : accentInk,
                           size: 22,
                         ),
                       const SizedBox(width: 14),

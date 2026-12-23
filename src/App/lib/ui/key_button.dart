@@ -17,7 +17,7 @@ class KeyButton extends StatefulWidget {
     this.selected = false,
     this.repeats = false,
     this.iconSize = 22,
-    this.color = surface,
+    this.color = surfaceRaised,
   });
 
   final String? label;
@@ -36,8 +36,39 @@ class KeyButton extends StatefulWidget {
 }
 
 class _KeyButtonState extends State<KeyButton> {
-  Timer? _repeat;
+  Timer? _repeat, _wait;
   bool _down = false;
+  Offset _at = Offset.zero;
+
+  /// Android waits 100 ms before a tap counts inside a list. Here the key goes
+  /// down at once, or after just enough to tell a press from a scroll.
+  void _pointerDown(PointerDownEvent e) {
+    _at = e.position;
+    final list = Scrollable.maybeOf(context)?.position;
+    if (list != null && list.maxScrollExtent > 0) {
+      _wait = Timer(const Duration(milliseconds: 35), _press);
+    } else {
+      _press();
+    }
+  }
+
+  void _pointerMove(PointerMoveEvent e) {
+    final moved = (e.position - _at).distance;
+    if (_down ? moved > 40 : moved > 8) _pointerCancel();
+  }
+
+  void _pointerUp(PointerUpEvent _) {
+    if (_wait?.isActive ?? false) {
+      _wait!.cancel();
+      _press();
+    }
+    _release();
+  }
+
+  void _pointerCancel([Object? _]) {
+    _wait?.cancel();
+    _release();
+  }
 
   void _press() {
     if (widget.haptics) unawaited(HapticFeedback.lightImpact());
@@ -61,6 +92,7 @@ class _KeyButtonState extends State<KeyButton> {
 
   @override
   void dispose() {
+    _wait?.cancel();
     _repeat?.cancel();
     if (_down) widget.onRelease?.call();
     super.dispose();
@@ -68,7 +100,7 @@ class _KeyButtonState extends State<KeyButton> {
 
   @override
   Widget build(BuildContext context) {
-    final color = widget.selected ? accent : textPrimary;
+    final color = widget.selected ? onAccent : textPrimary;
     return Semantics(
       button: true,
       toggled: widget.selected ? true : null,
@@ -78,39 +110,30 @@ class _KeyButtonState extends State<KeyButton> {
         widget.onPress();
         widget.onRelease?.call();
       },
-      child: GestureDetector(
+      child: Listener(
         behavior: HitTestBehavior.opaque,
-        onTapDown: (_) => _press(),
-        onTapUp: (_) => _release(),
-        onTapCancel: _release,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 80),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: _down
-                ? surfaceHigh
-                : widget.selected
-                ? tonal(accent, amount: 0.22)
-                : widget.color,
-            borderRadius: BorderRadius.circular(controlRadius),
-          ),
-          child: widget.icon != null
-              ? Icon(widget.icon, size: widget.iconSize, color: color)
-              : FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 6),
-                    child: Text(
-                      widget.label ?? '',
-                      maxLines: 1,
-                      style: TextStyle(
-                        color: color,
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
+        onPointerDown: _pointerDown,
+        onPointerMove: _pointerMove,
+        onPointerUp: _pointerUp,
+        onPointerCancel: _pointerCancel,
+        child: Keycap(
+          down: _down,
+          color: widget.selected ? accent : widget.color,
+          child: Center(
+            child: widget.icon != null
+                ? Icon(widget.icon, size: widget.iconSize, color: color)
+                : FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Text(
+                        widget.label ?? '',
+                        maxLines: 1,
+                        style: Txt.legend.copyWith(color: color),
                       ),
                     ),
                   ),
-                ),
+          ),
         ),
       ),
     );

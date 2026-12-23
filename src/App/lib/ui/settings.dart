@@ -58,27 +58,36 @@ class SettingsScreen extends StatelessWidget {
                 title: 'Touchpad',
                 children: [
                   _Speed(
-                    icon: Icons.mouse_outlined,
                     title: 'Pointer speed',
                     value: s.pointerSpeed,
                     onChanged: (v) =>
                         state.settings = s.copyWith(pointerSpeed: v),
                   ),
                   _Speed(
-                    icon: Icons.swap_vert_rounded,
                     title: 'Scroll speed',
                     value: s.scrollSpeed,
                     onChanged: (v) =>
                         state.settings = s.copyWith(scrollSpeed: v),
                   ),
                   _Speed(
-                    icon: Icons.screen_rotation_alt_rounded,
                     title: 'Air mouse speed',
                     value: s.airSpeed,
                     onChanged: (v) => state.settings = s.copyWith(airSpeed: v),
                   ),
                   SwitchRow(
-                    icon: Icons.touch_app_outlined,
+                    title: 'Pointer acceleration',
+                    subtitle: 'Fast fingers go further, slow ones are precise',
+                    value: s.accelerate,
+                    onChanged: (v) =>
+                        state.settings = s.copyWith(accelerate: v),
+                  ),
+                  SwitchRow(
+                    title: 'Scroll inertia',
+                    subtitle: 'The page keeps sliding after a flick',
+                    value: s.inertia,
+                    onChanged: (v) => state.settings = s.copyWith(inertia: v),
+                  ),
+                  SwitchRow(
                     title: 'Natural scrolling',
                     subtitle: 'The page follows your fingers',
                     value: s.naturalScroll,
@@ -86,10 +95,72 @@ class SettingsScreen extends StatelessWidget {
                         state.settings = s.copyWith(naturalScroll: v),
                   ),
                   SwitchRow(
-                    icon: Icons.vibration_rounded,
+                    title: 'Scroll strip',
+                    subtitle: 'Scroll with one finger on the right edge',
+                    value: s.edgeScroll,
+                    onChanged: (v) =>
+                        state.settings = s.copyWith(edgeScroll: v),
+                  ),
+                  SwitchRow(
+                    title: 'Tap and drag',
+                    subtitle: 'Turn off to make taps click a little faster',
+                    value: s.tapAndDrag,
+                    onChanged: (v) =>
+                        state.settings = s.copyWith(tapAndDrag: v),
+                  ),
+                  SwitchRow(
+                    title: 'Hold for right click',
+                    value: s.holdForRightClick,
+                    onChanged: (v) =>
+                        state.settings = s.copyWith(holdForRightClick: v),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 28),
+              Section(
+                title: 'Buttons',
+                children: [
+                  SwitchRow(
+                    title: 'Volume buttons',
+                    subtitle:
+                        'Change the volume of the computer. With the air mouse on they click, down for left and up for right, and the middle key scrolls',
+                    value: s.volumeKeys,
+                    onChanged: (v) =>
+                        state.settings = s.copyWith(volumeKeys: v),
+                  ),
+                  SwitchRow(
+                    title: 'Swap left and right',
+                    subtitle:
+                        'For the left hand: the main button goes to the right, and so do the volume buttons',
+                    value: s.leftHanded,
+                    onChanged: (v) =>
+                        state.settings = s.copyWith(leftHanded: v),
+                  ),
+                  SwitchRow(
                     title: 'Vibrate on clicks and keys',
                     value: s.haptics,
                     onChanged: (v) => state.settings = s.copyWith(haptics: v),
+                  ),
+                  SwitchRow(
+                    title: 'Scroll ticks',
+                    subtitle:
+                        'A light tick while scrolling, like a wheel. Needs vibration on',
+                    value: s.scrollTicks,
+                    onChanged: (v) =>
+                        state.settings = s.copyWith(scrollTicks: v),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 28),
+              Section(
+                title: 'Opening',
+                children: [
+                  SwitchRow(
+                    title: 'Open the last computer',
+                    subtitle:
+                        'RemoteIT goes straight to it when it is on this network',
+                    value: s.openLast,
+                    onChanged: (v) => state.settings = s.copyWith(openLast: v),
                   ),
                 ],
               ),
@@ -98,7 +169,6 @@ class SettingsScreen extends StatelessWidget {
                 title: 'Security',
                 children: [
                   SwitchRow(
-                    icon: Icons.fingerprint_rounded,
                     title: 'Lock RemoteIT',
                     subtitle:
                         'Ask for fingerprint, face or screen lock every time it opens',
@@ -117,20 +187,17 @@ class SettingsScreen extends StatelessWidget {
 
 class _Speed extends StatelessWidget {
   const _Speed({
-    required this.icon,
     required this.title,
     required this.value,
     required this.onChanged,
   });
 
-  final IconData icon;
   final String title;
   final double value;
   final ValueChanged<double> onChanged;
 
   @override
   Widget build(BuildContext context) => ControlRow(
-    icon: icon,
     title: title,
     control: Text(
       '${value.toStringAsFixed(2)}×',

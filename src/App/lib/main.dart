@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:remoteit_shared/ui.dart';
 
@@ -9,7 +11,9 @@ import 'ui/lock.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
-    runApp(RemoteItApp(await AppState.load(SecureVault(), await deviceName())));
+    runApp(
+      RemoteItApp(await AppState.load(SecureVault(), await Device.name())),
+    );
   } on Exception catch (e) {
     runApp(
       MaterialApp(
@@ -17,7 +21,6 @@ Future<void> main() async {
         home: Scaffold(
           body: Center(
             child: EmptyState(
-              icon: Icons.lock_reset_rounded,
               title: 'RemoteIT cannot store its key',
               message: 'Restart the phone and try again.\n\n$e',
             ),
@@ -46,6 +49,16 @@ class _RemoteItAppState extends State<RemoteItApp> {
   void initState() {
     super.initState();
     _lifecycle; // starts listening
+    Device.onShared = _takeShared;
+    Device.listen();
+    unawaited(_takeShared());
+  }
+
+  Future<void> _takeShared() async {
+    final text = await Device.takeShared();
+    if (text != null && mounted) widget.state.shared.value = text;
+    final files = await Device.takeSharedFiles();
+    if (files.isNotEmpty && mounted) widget.state.outbox.add(files);
   }
 
   @override
