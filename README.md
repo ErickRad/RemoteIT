@@ -4,10 +4,17 @@
 
 Use your phone as the mouse and keyboard of your computer, over the local network.
 
-- **Touchpad**: tap, double tap, tap and drag, two-finger scroll, two-finger tap for right click.
-- **Air mouse**: point with the phone's gyroscope.
-- **Keyboard**: type with the phone's keyboard, plus arrows, function keys and shortcuts.
-- **Media and presentations**: play, volume, tracks and slides.
+- **Touchpad**: tap, double tap, tap and drag, two-finger scroll and zoom, three-finger swipes,
+  and a light tick per scroll notch.
+- **Air mouse**: point with the phone's gyroscope. The volume keys click, and holding the middle
+  key scrolls by tilting.
+- **Keyboard**: type with the phone's keyboard, plus arrows, function keys, a number pad,
+  shortcuts and saved texts. It can type what is copied on the phone, even over Bluetooth.
+- **Media and presentations**: what is playing, seeking, volume, tracks, and slides with a clock.
+- **Files**: share photos and documents to the Downloads folder of the computer.
+- **Power**: lock, sleep, shut down now or with a timer, keep awake, see the battery, and wake the
+  computer up from the phone (Wake-on-LAN).
+- **Bluetooth**: works as a Bluetooth mouse and keyboard with no app on the computer.
 - **Encrypted**: only phones you paired can control the computer. See [PROTOCOL.md](PROTOCOL.md).
 
 | | Supported |

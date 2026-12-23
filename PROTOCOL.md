@@ -51,6 +51,30 @@ notch) and every event not yet acknowledged, numbered and stamped with the point
 Losing or reordering packets therefore loses nothing: the next one has the full state. The app
 repeats the latest state until it is acknowledged.
 
+## Requests
+
+Besides input, the app sends JSON requests over the same session, `{"do": ..., "id": n, ...}`,
+split into 1000-byte parts that are each acknowledged, up to 255 kB per message. The answer carries
+the same `id`, and an `error` string when it failed.
+
+| `do` | Arguments | Answer |
+|---|---|---|
+| `clipboard.read` | | `text` |
+| `clipboard.write` | `text` | |
+| `open` | `address`, http or https only | |
+| `power` | `action`: lock, sleep, restart, shutdown | |
+| `media` | | `title`, `artist`, `album`, `player`, `playing`, `length` and `position` in ms, `volume` |
+| `volume` | `percent` | |
+| `seek` | `by`, ms, negative goes back | |
+| `info` | | `battery` (`percent`, `charging`), `macs`, `awake`, `timer` |
+| `awake` | `on` | `awake` |
+| `timer` | `minutes` (0 cancels), `action`: sleep or shutdown | `timer`: `action`, `seconds` left |
+| `file` | `name`, `offset`, `data` (base64, up to 144 KiB), `last` | `saved`: the name it got, after `last` |
+
+Files are saved in the Downloads folder of the computer. The name loses any folder part, and a
+file already there is never overwritten: the new one becomes `name (1).ext`. Pieces must arrive in
+order, and a file stops at 2 GiB.
+
 ## What it does not protect against
 
 - Malware on the phone or the computer.
