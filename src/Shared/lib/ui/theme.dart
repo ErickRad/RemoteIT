@@ -6,14 +6,15 @@ ThemeData remoteItTheme() {
   final shape = RoundedRectangleBorder(
     borderRadius: BorderRadius.circular(controlRadius),
   );
-  final text = ThemeData.dark().textTheme;
+  final text = ThemeData.dark().textTheme.apply(fontFamily: bodyFont);
   final label = text.labelLarge!.copyWith(
-    fontSize: 14.5,
+    fontSize: 15.5,
     fontWeight: FontWeight.w600,
-    letterSpacing: 0,
+    letterSpacing: 0.1,
   );
   return ThemeData(
     useMaterial3: true,
+    fontFamily: bodyFont,
     brightness: Brightness.dark,
     colorScheme: ColorScheme.fromSeed(
       seedColor: accent,
@@ -29,11 +30,14 @@ ThemeData remoteItTheme() {
     dividerColor: hairline,
     textTheme: text.apply(bodyColor: textPrimary, displayColor: textPrimary),
     sliderTheme: SliderThemeData(
-      activeTrackColor: accent,
+      activeTrackColor: accentInk,
       inactiveTrackColor: surfaceHigh,
       thumbColor: textPrimary,
+      valueIndicatorColor: surfaceHigh,
       overlayColor: accent.withValues(alpha: 0.12),
-      trackHeight: 4,
+      activeTickMarkColor: Colors.transparent,
+      inactiveTickMarkColor: Colors.transparent,
+      trackHeight: 3,
     ),
     bottomSheetTheme: const BottomSheetThemeData(
       backgroundColor: surface,
@@ -80,7 +84,7 @@ ThemeData remoteItTheme() {
       ),
     ),
     textButtonTheme: TextButtonThemeData(
-      style: TextButton.styleFrom(foregroundColor: accent, textStyle: label),
+      style: TextButton.styleFrom(foregroundColor: accentInk, textStyle: label),
     ),
     iconButtonTheme: IconButtonThemeData(
       style: IconButton.styleFrom(
@@ -98,9 +102,9 @@ ThemeData remoteItTheme() {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(controlRadius),
-        borderSide: const BorderSide(color: accent, width: 1.5),
+        borderSide: const BorderSide(color: accentInk, width: 1.5),
       ),
     ),
-    textSelectionTheme: const TextSelectionThemeData(cursorColor: accent),
+    textSelectionTheme: const TextSelectionThemeData(cursorColor: accentInk),
   );
 }

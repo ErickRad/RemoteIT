@@ -11,8 +11,11 @@ import 'package:remoteit_shared/src/wire.dart'
 class FakeSink implements InputSink {
   int x = 0, y = 0, scrollX = 0, scrollY = 0;
   final log = <String>[];
+  final movedAt = <int>[];
+  final _clock = Stopwatch()..start();
   @override
   void move(int dx, int dy) {
+    movedAt.add(_clock.elapsedMilliseconds);
     x += dx;
     y += dy;
   }
@@ -44,6 +47,10 @@ class BadNetwork {
   final int target;
   double loss, duplicate;
   int maxDelay;
+
+  /// Holds everything and hands it over every so many milliseconds.
+  int burst = 0;
+  final _clock = Stopwatch()..start();
   final _random = Random(7);
   late RawDatagramSocket _front;
   final _back = <int, RawDatagramSocket>{};
@@ -56,7 +63,13 @@ class BadNetwork {
     final times = _random.nextDouble() < duplicate ? 2 : 1;
     for (var i = 0; i < times; i++) {
       Timer(
-        Duration(milliseconds: maxDelay == 0 ? 0 : _random.nextInt(maxDelay)),
+        Duration(
+          milliseconds: burst > 0
+              ? burst - _clock.elapsedMilliseconds % burst
+              : maxDelay == 0
+              ? 0
+              : _random.nextInt(maxDelay),
+        ),
         send,
       );
     }
@@ -99,6 +112,7 @@ void main() {
   late FakeSink sink;
   late RemoteHost host;
   late RemoteClient phone;
+  var calls = 0;
   final hostKey = KeyPair.generate();
 
   Future<RemoteHost> startHost({
@@ -114,6 +128,10 @@ void main() {
       devices: devices,
       port: port,
       sessionTimeout: timeout,
+      onRequest: (r) async => switch (r['do']) {
+        'echo' => {'text': r['text'], 'calls': ++calls},
+        _ => throw StateError('broken'),
+      },
     );
     await h.start();
     return h;
@@ -143,6 +161,7 @@ void main() {
 
   setUp(() async {
     sink = FakeSink();
+    calls = 0;
     host = await startHost();
     phone = newPhone();
   });
@@ -232,6 +251,83 @@ void main() {
       await until(() => sink.scrollY == -1800, 'scroll');
     },
   );
+
+  test('requests run once and are answered on a terrible network', () async {
+    final paired = await phone.pairWithLink(link());
+    final net = BadNetwork(
+      host.boundPort!,
+      loss: 0.3,
+      duplicate: 0.3,
+      maxDelay: 20,
+    );
+    await net.start();
+    addTearDown(net.stop);
+    phone.connect(via(paired, net.port));
+    await until(() => phone.connected, 'session');
+    final text = List.generate(6000, (i) => 'ç$i').join();
+    expect(await phone.request('echo', {'text': text}), {
+      'text': text,
+      'calls': 1,
+      'id': 1,
+    });
+    expect((await phone.request('explode'))['error'], isNotNull);
+    expect(
+      (await phone.request('echo', {'text': 'x' * 300000}))['error'],
+      'Too large to send',
+    );
+    expect((await phone.request('echo'))['calls'], 2);
+    final lost = phone.request('echo');
+    phone.disconnect();
+    expect((await lost)['error'], isNotNull);
+  });
+
+  test('steady traffic keeps the Wi-Fi radio awake', () async {
+    final paired = await phone.pairWithLink(link());
+    final net = BadNetwork(host.boundPort!);
+    await net.start();
+    addTearDown(net.stop);
+    phone.connect(via(paired, net.port));
+    await until(() => phone.connected, 'session');
+    final before = net.captured.length;
+    await Future<void>.delayed(const Duration(seconds: 1));
+    expect(net.captured.length - before, greaterThan(35));
+  });
+
+  test('the pointer glides when the network delivers in bursts', () async {
+    final paired = await phone.pairWithLink(link());
+    final net = BadNetwork(host.boundPort!)..burst = 41;
+    await net.start();
+    addTearDown(net.stop);
+    phone.connect(via(paired, net.port));
+    await until(() => phone.connected, 'session');
+    await Future<void>.delayed(const Duration(milliseconds: 300));
+    sink.movedAt.clear();
+    for (var i = 0; i < 100; i++) {
+      phone.move(4, 1);
+      await Future<void>.delayed(const Duration(milliseconds: 8));
+    }
+    await until(() => sink.x == 400 && sink.y == 100, 'every pixel');
+    final gaps = [
+      for (var i = 1; i < sink.movedAt.length; i++)
+        sink.movedAt[i] - sink.movedAt[i - 1],
+    ]..sort();
+    // Without playback nine in ten of these would be 0 and the rest 41.
+    expect(gaps[gaps.length * 95 ~/ 100], lessThan(20));
+    expect(sink.movedAt.length, greaterThan(80));
+    phone.move(50, 0);
+    phone.click(PointerButton.left);
+    await until(() => sink.log.length == 2, 'click');
+    expect(sink.log.first, 'left down @450,100');
+  });
+
+  test('zoom keeps Ctrl around the wheel', () async {
+    phone.connect(await phone.pairWithLink(link()));
+    await until(() => phone.connected);
+    phone.zoom(30);
+    await until(() => sink.log.length == 2);
+    expect(sink.log, ['control down', 'control up']);
+    expect(sink.scrollY, -30);
+  });
 
   test('long text survives in order', () async {
     phone.connect(await phone.pairWithLink(link()));

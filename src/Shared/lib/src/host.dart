@@ -4,6 +4,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import 'courier.dart';
 import 'noise.dart';
 import 'wire.dart';
 
@@ -61,7 +62,15 @@ class _Session {
   int remainderX = 0, remainderY = 0;
   int nextSeq = 1;
   final buttons = <PointerButton>{};
+
+  // Movement that waits to be played back, see [RemoteHost._glide].
+  Duration heardAt = Duration.zero, smoothUntil = Duration.zero;
+  Duration spread = Duration.zero, left = Duration.zero;
+  int waitX = 0, waitY = 0, waitScrollX = 0, waitScrollY = 0;
   final keys = <RemoteKey>{};
+
+  /// Requests and answers; opened by the first request.
+  Courier? courier;
 
   // Pairing by code; null once the device is authorized.
   _CodePairing? pairing;
@@ -85,6 +94,7 @@ class RemoteHost extends ChangeNotifier {
     required this.sink,
     required Iterable<PairedDevice> devices,
     this.onDevicesChanged,
+    this.onRequest,
     this.port = defaultPort,
     this.sessionTimeout = const Duration(seconds: 6),
     this.pairingTimeout = const Duration(seconds: 60),
@@ -95,6 +105,10 @@ class RemoteHost extends ChangeNotifier {
   final HostOs os;
   final InputSink sink;
   final void Function(List<PairedDevice>)? onDevicesChanged;
+
+  /// Answers what is not input: clipboard, volume, power...
+  final Future<Map<String, Object?>> Function(Map<String, dynamic> request)?
+  onRequest;
   final int port;
   final Duration sessionTimeout;
   final Duration pairingTimeout;
@@ -208,6 +222,9 @@ class RemoteHost extends ChangeNotifier {
     final socket = _socket;
     _socket = null;
     socket?.close();
+    for (final s in _sessions.values) {
+      s.courier?.close();
+    }
     _sessions.clear();
     _replies.clear();
     _asking = null;
@@ -304,6 +321,7 @@ class RemoteHost extends ChangeNotifier {
           ..address = d.address
           ..port = d.port
           ..seen = DateTime.now();
+        _watchForStalls(s);
         _onMessage(s, plain);
       case PacketType.announce || PacketType.reply:
         return;
@@ -414,6 +432,33 @@ class RemoteHost extends ChangeNotifier {
       case ToHost.pairConfirm:
         // The phone has not heard the result of the pairing yet.
         _send(s, [ToClient.pairResult.index, PairResult.accepted.index]);
+      case ToHost.part:
+        _courierOf(s).onPart(r);
+      case ToHost.partAck:
+        s.courier?.onAck(r);
+    }
+  }
+
+  Courier _courierOf(_Session s) => s.courier ??= Courier(
+    send: (ack, body) =>
+        _send(s, [(ack ? ToClient.partAck : ToClient.part).index, ...body]),
+    onMessage: (request) => unawaited(_answer(s, request)),
+  );
+
+  Future<void> _answer(_Session s, Map<String, dynamic> request) async {
+    Map<String, Object?> answer;
+    try {
+      answer = await onRequest?.call(request) ?? {'error': 'Not supported'};
+    } on Object catch (e) {
+      // A request that fails must never take the pointer down with it.
+      debugPrint('Request ${request['do']} failed: $e');
+      answer = {'error': 'It did not work on the computer'};
+    }
+    if (!identical(_sessions[s.channel.id], s)) return; // the phone left
+    try {
+      _courierOf(s).post({...answer, 'id': request['id']});
+    } on ArgumentError {
+      _courierOf(s).post({'error': 'Too large to send', 'id': request['id']});
     }
   }
 
@@ -440,7 +485,7 @@ class RemoteHost extends ChangeNotifier {
         _send(s, [ToClient.pairResult.index, p.result.index]);
       case ToHost.bye:
         _end(s, null);
-      case ToHost.input || ToHost.ping:
+      case ToHost.input || ToHost.ping || ToHost.part || ToHost.partAck:
         return; // not authorized
     }
   }
@@ -492,6 +537,8 @@ class RemoteHost extends ChangeNotifier {
     if (s == null) return;
     if (tell != null) _send(s, [ToClient.bye.index, tell.index]);
     _sessions.remove(s.channel.id);
+    s.courier?.close();
+    _playAll(s);
     for (final b in s.buttons) {
       sink.button(b, false);
     }
@@ -526,6 +573,7 @@ class RemoteHost extends ChangeNotifier {
       s.nextSeq++;
       final e = f.events[i];
       _moveTo(s, e.x, e.y);
+      _playAll(s); // a click belongs exactly where the pointer was
       switch (e.event) {
         case ButtonEvent(:final button, :final down):
           if (down ? s.buttons.add(button) : s.buttons.remove(button)) {
@@ -537,6 +585,11 @@ class RemoteHost extends ChangeNotifier {
           if (down || s.keys.remove(key)) sink.key(key, down);
         case TextEvent(:final text):
           sink.text(text);
+        case ZoomEvent(:final amount):
+          final held = s.keys.contains(RemoteKey.control);
+          if (!held) sink.key(RemoteKey.control, true);
+          sink.scroll(0, -amount);
+          if (!held) sink.key(RemoteKey.control, false);
       }
     }
     if (f.frame <= s.frame) return; // overtaken by a newer frame
@@ -546,7 +599,73 @@ class RemoteHost extends ChangeNotifier {
     final dy = (f.scrollY - s.scrollY).toSigned(32);
     s.scrollX = f.scrollX;
     s.scrollY = f.scrollY;
-    if (dx != 0 || dy != 0) sink.scroll(dx, dy);
+    s.waitScrollX += dx;
+    s.waitScrollY += dy;
+    _play(s);
+  }
+
+  // --- playback --------------------------------------------------------------
+
+  final _clock = Stopwatch()..start();
+  Timer? _glide;
+  Duration _glidedAt = Duration.zero;
+
+  /// The app sends something at least every 20 ms. A longer silence means that
+  /// a radio on the way is napping and hands packets over in bursts. Samsung
+  /// phones do it on purpose: with little traffic SemWifiScheduledPmControl
+  /// lets the radio work 8 ms out of every 41, for seconds at a time, and
+  /// neither a low latency WifiLock nor more packets reliably prevents it.
+  void _watchForStalls(_Session s) {
+    final now = _clock.elapsed;
+    final gap = now - s.heardAt;
+    s.heardAt = now;
+    if (gap < const Duration(milliseconds: 32) ||
+        gap > const Duration(milliseconds: 120)) {
+      return;
+    }
+    if (now > s.smoothUntil || gap > s.spread) s.spread = gap;
+    s.smoothUntil = now + const Duration(seconds: 1);
+  }
+
+  /// On a good network movement is applied at once. While packets come in
+  /// bursts each one is spread until the next is due, so the pointer glides
+  /// instead of jumping.
+  void _play(_Session s) {
+    final now = _clock.elapsed;
+    if (now > s.smoothUntil) return _playAll(s);
+    s.left = s.spread;
+    if (_glide != null) return;
+    _glidedAt = now;
+    _glide = Timer.periodic(const Duration(milliseconds: 4), (_) {
+      final now = _clock.elapsed;
+      final passed = now - _glidedAt;
+      _glidedAt = now;
+      if (passed >= s.left) return _playAll(s);
+      final part = passed.inMicroseconds / s.left.inMicroseconds;
+      s.left -= passed;
+      _emit(
+        s,
+        (s.waitX * part).round(),
+        (s.waitY * part).round(),
+        (s.waitScrollX * part).round(),
+        (s.waitScrollY * part).round(),
+      );
+    });
+  }
+
+  void _playAll(_Session s) {
+    _glide?.cancel();
+    _glide = null;
+    _emit(s, s.waitX, s.waitY, s.waitScrollX, s.waitScrollY);
+  }
+
+  void _emit(_Session s, int x, int y, int scrollX, int scrollY) {
+    s.waitX -= x;
+    s.waitY -= y;
+    s.waitScrollX -= scrollX;
+    s.waitScrollY -= scrollY;
+    if (x != 0 || y != 0) sink.move(x, y);
+    if (scrollX != 0 || scrollY != 0) sink.scroll(scrollX, scrollY);
   }
 
   void _moveTo(_Session s, int x, int y) {
@@ -557,7 +676,8 @@ class RemoteHost extends ChangeNotifier {
     final dx = s.remainderX ~/ 256, dy = s.remainderY ~/ 256;
     s.remainderX -= dx * 256;
     s.remainderY -= dy * 256;
-    if (dx != 0 || dy != 0) sink.move(dx, dy);
+    s.waitX += dx;
+    s.waitY += dy;
   }
 
   void _send(_Session s, List<int> message) =>

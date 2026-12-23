@@ -4,8 +4,10 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import 'courier.dart';
 import 'host.dart' show discoverPacket;
 import 'noise.dart';
+import 'remote.dart';
 import 'wire.dart';
 
 /// A receiver answering on the local network. Unauthenticated: only a hint of
@@ -72,8 +74,9 @@ Stream<FoundHost> discoverHosts({
   }
   final nonce = randomBytes(8);
   final question = discoverPacket(nonce);
+  final everywhere = await _broadcasts();
   void ask() {
-    for (final a in {'255.255.255.255', ...alsoAsk}) {
+    for (final a in {...everywhere, ...alsoAsk}) {
       _trySend(socket, question, a, port);
     }
   }
@@ -117,6 +120,31 @@ Stream<FoundHost> discoverHosts({
     socket.close();
   }
 }
+
+/// The general broadcast only leaves through one network. Asking each one also
+/// finds a computer connected by USB tethering or by the phone's hotspot.
+Future<Set<String>> _broadcasts() async {
+  final found = {'255.255.255.255'};
+  try {
+    for (final i in await NetworkInterface.list(
+      type: InternetAddressType.IPv4,
+    )) {
+      for (final a in i.addresses) {
+        // shortcut: assumes /24, which phones use for tethering. Dart does not
+        // tell the mask; other networks still get the general broadcast.
+        final b = a.rawAddress;
+        if (_private(b)) found.add('${b[0]}.${b[1]}.${b[2]}.255');
+      }
+    }
+  } on SocketException {
+    // The general broadcast is enough on most networks.
+  }
+  return found;
+}
+
+/// Never the mobile operator's network.
+bool _private(List<int> b) =>
+    b[0] == 192 && b[1] == 168 || b[0] == 172 && b[1] >= 16 && b[1] < 32;
 
 Future<RawDatagramSocket> _openSocket() async {
   final s = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
@@ -339,10 +367,8 @@ class CodePairing {
   }
 }
 
-enum LinkState { idle, connecting, connected, reconnecting }
-
 /// The phone side: pairs, keeps one session alive and sends input over it.
-class RemoteClient extends ChangeNotifier {
+class RemoteClient extends Remote {
   RemoteClient({
     required this.identity,
     required this.deviceName,
@@ -354,15 +380,20 @@ class RemoteClient extends ChangeNotifier {
   final Duration silenceLimit;
 
   LinkState _state = LinkState.idle;
+  @override
   LinkState get state => _state;
-  bool get connected => _state == LinkState.connected;
 
   PairedHost? _host;
   PairedHost? get host => _host;
+  @override
+  String get name => _host?.name ?? '';
+  @override
+  HostOs? get os => _host?.os;
+  @override
+  bool get hasServices => true;
 
-  /// Round trip, smoothed.
-  Duration? get latency =>
-      _rtt == null ? null : Duration(microseconds: _rtt!.round());
+  @override
+  final ValueNotifier<int?> latency = ValueNotifier(null);
 
   /// Why the last session ended for good, if it did.
   ReplyStatus? refused;
@@ -507,6 +538,7 @@ class RemoteClient extends ChangeNotifier {
     unawaited(_run(++_generation));
   }
 
+  @override
   void disconnect() {
     _generation++;
     _drop(sayBye: true);
@@ -537,7 +569,7 @@ class RemoteClient extends ChangeNotifier {
           identity: identity,
           remote: host.publicKey,
           payload: [Intent.connect.index, ...encodeName(deviceName)],
-          addresses: {host.address, '255.255.255.255'},
+          addresses: {host.address, ...await _broadcasts()},
           port: host.port,
           timeout: const Duration(seconds: 3),
         );
@@ -585,7 +617,7 @@ class RemoteClient extends ChangeNotifier {
     _resetInput();
     _heard = DateTime.now();
     failedAttempts = 0;
-    _rtt = null;
+    _rtt = latency.value = null;
     link.onMessage = (plain) {
       _heard = DateTime.now();
       final r = ByteReader(plain);
@@ -597,28 +629,34 @@ class RemoteClient extends ChangeNotifier {
           if (sample >= 0) {
             _rtt = _rtt == null
                 ? sample.toDouble()
-                : _rtt! * 0.7 + sample * 0.3;
-            notifyListeners();
+                : _rtt! * 0.9 + sample * 0.1;
           }
         case ToClient.bye:
           farewell = r.pick(ByeReason.values);
           if (!over.isCompleted) over.complete();
+        case ToClient.part:
+          _courier?.onPart(r);
+        case ToClient.partAck:
+          _courier?.onAck(r);
         case ToClient.pairReveal || ToClient.pairResult:
           break;
       }
     };
-    void ping() => link.send(
-      (ByteWriter()
-            ..u8(ToHost.ping.index)
-            ..u32(_clock.elapsedMicroseconds))
-          .done(),
+    _courier = Courier(
+      send: (ack, body) =>
+          link.send([(ack ? ToHost.partAck : ToHost.part).index, ...body]),
+      onMessage: (m) => _requests.remove(m['id'])?.complete(m),
     );
-    ping();
+    _ping();
+    _heartbeat = Timer.periodic(_beat, (_) {
+      // A timer may come a little early; that must not skip a beat.
+      if (_clock.elapsed - _sentAt > _beat * 0.6) _ping();
+    });
     _keepAlive = Timer.periodic(const Duration(seconds: 1), (_) {
       if (DateTime.now().difference(_heard) > silenceLimit) {
         if (!over.isCompleted) over.complete();
       } else {
-        ping();
+        if (_rtt case final rtt?) latency.value = (rtt / 1000).round();
       }
     });
     _set(LinkState.connected);
@@ -634,6 +672,14 @@ class RemoteClient extends ChangeNotifier {
     _retransmit = null;
     _flushLater?.cancel();
     _flushLater = null;
+    _heartbeat?.cancel();
+    _heartbeat = null;
+    _courier?.close();
+    _courier = null;
+    for (final r in _requests.values) {
+      r.complete(const {'error': 'The connection was lost'});
+    }
+    _requests.clear();
     final link = _link;
     _link = null;
     if (link != null) {
@@ -660,12 +706,26 @@ class RemoteClient extends ChangeNotifier {
     _generation++;
     _drop(sayBye: true);
     _disposed = true;
+    latency.dispose();
     super.dispose();
   }
 
   // --- input -----------------------------------------------------------------
 
-  static const _minGap = Duration(milliseconds: 8);
+  /// 250 packets a second: more than any screen shows, so never the limit.
+  static const _minGap = Duration(milliseconds: 4);
+
+  /// Keeps the Wi-Fi radio from falling asleep between packets, and lets the
+  /// receiver tell a stalled network from a resting finger.
+  static const _beat = Duration(milliseconds: 20);
+  Timer? _heartbeat;
+
+  void _ping() => _link?.send(
+    (ByteWriter()
+          ..u8(ToHost.ping.index)
+          ..u32(_clock.elapsedMicroseconds))
+        .done(),
+  );
 
   double _x = 0, _y = 0, _scrollX = 0, _scrollY = 0;
   int _frame = 0, _ackedFrame = 0, _firstSeq = 1;
@@ -679,7 +739,7 @@ class RemoteClient extends ChangeNotifier {
     _events.clear();
   }
 
-  /// Pixels; fractions add up instead of being lost.
+  @override
   void move(double dx, double dy) {
     if (!connected) return;
     _x += dx;
@@ -687,7 +747,7 @@ class RemoteClient extends ChangeNotifier {
     _changed();
   }
 
-  /// Wheel notches; positive is right / down.
+  @override
   void scroll(double dx, double dy) {
     if (!connected) return;
     _scrollX += dx;
@@ -695,26 +755,47 @@ class RemoteClient extends ChangeNotifier {
     _changed();
   }
 
+  @override
   void button(PointerButton b, bool down) => _event(ButtonEvent(b, down));
 
-  void click(PointerButton b) {
-    button(b, true);
-    button(b, false);
-  }
-
+  @override
   void key(RemoteKey k, bool down) => _event(KeyEvent(k, down));
 
-  /// Presses [keys] in order and releases them in reverse, e.g. Ctrl+C.
-  void press(List<RemoteKey> keys) {
-    for (final k in keys) {
-      key(k, true);
-    }
-    for (final k in keys.reversed) {
-      key(k, false);
-    }
-  }
-
+  @override
   void type(String text) => TextEvent.split(text).forEach(_event);
+
+  @override
+  void zoom(int amount) => _event(ZoomEvent(amount));
+
+  Courier? _courier;
+  final _requests = <int, Completer<Map<String, dynamic>>>{};
+  int _nextRequest = 1;
+
+  @override
+  Future<Map<String, dynamic>> request(
+    String what, [
+    Map<String, Object?> arguments = const {},
+  ]) async {
+    final courier = _courier;
+    if (!connected || courier == null) {
+      return const {'error': 'Not connected'};
+    }
+    final id = _nextRequest++;
+    final answer = _requests[id] = Completer();
+    try {
+      courier.post({...arguments, 'do': what, 'id': id});
+    } on ArgumentError {
+      _requests.remove(id);
+      return const {'error': 'Too large to send'};
+    }
+    return answer.future.timeout(
+      const Duration(seconds: 8),
+      onTimeout: () {
+        _requests.remove(id);
+        return const {'error': 'The computer did not answer'};
+      },
+    );
+  }
 
   void _event(InputEvent e) {
     if (!connected) return;
@@ -755,7 +836,7 @@ class RemoteClient extends ChangeNotifier {
     );
     _retransmit?.cancel();
     _retransmit = Timer(
-      Duration(microseconds: max(40000, ((_rtt ?? 0) * 2).round())),
+      Duration(microseconds: max(20000, ((_rtt ?? 20000) * 2).round())),
       _flush,
     );
   }

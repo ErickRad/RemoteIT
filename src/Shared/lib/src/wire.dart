@@ -18,9 +18,9 @@ enum Intent { connect, pairWithToken, pairWithCode }
 
 enum ReplyStatus { ok, notPaired, badToken, confirmCode, busy }
 
-enum ToHost { input, ping, pairNonce, pairConfirm, bye }
+enum ToHost { input, ping, pairNonce, pairConfirm, bye, part, partAck }
 
-enum ToClient { ack, pong, pairReveal, pairResult, bye }
+enum ToClient { ack, pong, pairReveal, pairResult, bye, part, partAck }
 
 enum PairResult { pending, accepted, denied }
 
@@ -105,6 +105,14 @@ enum RemoteKey {
   previousTrack,
   stop,
   printScreen,
+  browserBack,
+  browserForward,
+  brightnessUp,
+  brightnessDown,
+
+  /// All open windows; each desktop has its own shortcut for it.
+  overview,
+  showDesktop,
 }
 
 sealed class InputEvent {
@@ -121,6 +129,14 @@ class KeyEvent extends InputEvent {
   const KeyEvent(this.key, this.down);
   final RemoteKey key;
   final bool down;
+}
+
+/// Ctrl plus wheel, as one step so nothing scrolls without the Ctrl.
+class ZoomEvent extends InputEvent {
+  const ZoomEvent(this.amount);
+
+  /// 1/120 of a wheel notch; positive zooms in.
+  final int amount;
 }
 
 class TextEvent extends InputEvent {
@@ -250,6 +266,10 @@ Uint8List encodeInput(InputFrame f) {
           ..u8(2)
           ..u8(t.length)
           ..bytes(t);
+      case ZoomEvent(:final amount):
+        one
+          ..u8(3)
+          ..u32(amount);
     }
     // What does not fit goes out once the first ones are acknowledged.
     if (count == 255 || events.length + one.length > maxPacket - 100) break;
@@ -283,6 +303,7 @@ InputFrame decodeInput(ByteReader r) {
             0 => ButtonEvent(r.pick(PointerButton.values), r.flag()),
             1 => KeyEvent(r.pick(RemoteKey.values), r.flag()),
             2 => TextEvent(utf8.decode(r.bytes(r.u8()))),
+            3 => ZoomEvent(r.i32()),
             final t => throw FormatException('unknown event $t'),
           },
         ),
