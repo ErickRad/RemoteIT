@@ -2,7 +2,7 @@ import 'dart:io';
 
 import 'package:remoteit_shared/protocol.dart';
 
-import 'keyboard_layout.dart';
+import 'package:remoteit_shared/keyboard_layout.dart';
 import 'linux_input.dart';
 import 'windows_input.dart';
 

@@ -13,6 +13,7 @@ dependencies:
     path: ../Shared
   ffi: ^2.1.4
   qr_flutter: ^4.1.0
+  dbus: ^0.7.11
 
 dev_dependencies:
   flutter_test:

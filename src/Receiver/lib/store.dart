@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:remoteit_shared/protocol.dart';
 
-import 'input/keyboard_layout.dart';
+import 'package:remoteit_shared/keyboard_layout.dart';
 
 /// Identity, paired phones and settings, in one private JSON file.
 class Store {

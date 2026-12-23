@@ -6,8 +6,9 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:remoteit_shared/protocol.dart';
 import 'package:remoteit_shared/ui.dart';
 
+import '../desktop.dart';
 import '../input/input.dart';
-import '../input/keyboard_layout.dart';
+import 'package:remoteit_shared/keyboard_layout.dart';
 import '../receiver.dart';
 
 /// Lets the user logged in at the screen open /dev/uinput, as Steam does.
@@ -77,7 +78,7 @@ class _TopBar extends StatelessWidget {
                       )
                     : const StatusPill(
                         label: 'Waiting for a phone',
-                        color: accent,
+                        color: accentInk,
                         busy: true,
                       ),
               ),
@@ -100,7 +101,7 @@ class _Body extends StatelessWidget {
     final details = <Widget>[
       _Devices(receiver.host),
       if (Platform.isLinux) _Keyboard(receiver),
-      _ThisComputer(receiver.host),
+      _ThisComputer(receiver),
     ];
     return LayoutBuilder(
       builder: (context, c) {
@@ -304,14 +305,11 @@ class _Devices extends StatelessWidget {
     children: [
       if (host.devices.isEmpty)
         const ControlRow(
-          icon: Icons.phonelink_off_rounded,
           title: 'No phones yet',
           subtitle: 'Only phones you pair here can control this computer.',
         ),
       for (final d in host.devices)
         ControlRow(
-          icon: Icons.smartphone_rounded,
-          iconColor: d.name == host.activeDevice ? statusGood : textSecondary,
           title: d.name,
           subtitle: 'Last used ${_ago(d.lastSeen)}',
           control: IconButton(
@@ -342,7 +340,6 @@ class _Keyboard extends StatelessWidget {
     title: 'Keyboard',
     children: [
       ControlRow(
-        icon: Icons.keyboard_outlined,
         title: 'Layout of this computer',
         subtitle:
             'Pick the one your desktop uses, so typed text comes out right.',
@@ -356,25 +353,48 @@ class _Keyboard extends StatelessWidget {
   );
 }
 
+String _clock(DateTime t) =>
+    '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+
 class _ThisComputer extends StatelessWidget {
-  const _ThisComputer(this.host);
-  final RemoteHost host;
+  const _ThisComputer(this.receiver);
+  final Receiver receiver;
+  RemoteHost get host => receiver.host;
 
   @override
   Widget build(BuildContext context) => Section(
     title: 'This computer',
     children: [
+      ControlRow(title: host.name, subtitle: 'Name'),
       ControlRow(
-        icon: Icons.computer_rounded,
-        title: host.name,
-        subtitle: 'Name',
-      ),
-      ControlRow(
-        icon: Icons.lan_outlined,
         title: host.addresses.isEmpty ? 'Not connected' : host.addresses.first,
         subtitle: host.addresses.length > 1
             ? 'Address, UDP port ${host.boundPort ?? host.port}. Also ${host.addresses.skip(1).join(', ')}'
             : 'Address, UDP port ${host.boundPort ?? host.port}',
+      ),
+      if (receiver.timerAction case final action?)
+        ControlRow(
+          title:
+              '${action == PowerAction.sleep ? 'Sleeps' : 'Shuts down'} at '
+              '${_clock(DateTime.now().add(receiver.timerLeft!))}',
+          subtitle: 'Asked by the phone',
+          control: TextButton(
+            onPressed: receiver.cancelTimer,
+            child: const Text('Cancel'),
+          ),
+        ),
+      if (receiver.awake)
+        SwitchRow(
+          title: 'Kept awake',
+          subtitle: 'The phone asked to keep the screen on',
+          value: true,
+          onChanged: (_) => receiver.setAwake(false),
+        ),
+      SwitchRow(
+        title: 'Open when I log in',
+        subtitle: 'So your phone can connect without touching the computer',
+        value: receiver.startsAtLogin,
+        onChanged: receiver.setStartsAtLogin,
       ),
     ],
   );

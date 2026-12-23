@@ -21,7 +21,6 @@ void main() {
         home: Scaffold(
           body: Center(
             child: EmptyState(
-              icon: Icons.folder_off_outlined,
               title: 'RemoteIT cannot use its settings folder',
               message: '${e.message}\n${e.path ?? store.directory.path}',
             ),

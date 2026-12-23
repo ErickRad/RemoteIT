@@ -52,6 +52,7 @@ class WindowsInput implements InputDriver {
     RemoteKey.playPause: 0xb3, RemoteKey.nextTrack: 0xb0,
     RemoteKey.previousTrack: 0xb1, RemoteKey.stop: 0xb2,
     RemoteKey.printScreen: 0x2c,
+    RemoteKey.browserBack: 0xa6, RemoteKey.browserForward: 0xa7,
   };
 
   static const _extendedKeys = {
@@ -60,7 +61,7 @@ class WindowsInput implements InputDriver {
     RemoteKey.pageUp, RemoteKey.pageDown, RemoteKey.meta, RemoteKey.volumeUp,
     RemoteKey.volumeDown, RemoteKey.mute, RemoteKey.playPause,
     RemoteKey.nextTrack, RemoteKey.previousTrack, RemoteKey.stop,
-    RemoteKey.printScreen,
+    RemoteKey.printScreen, RemoteKey.browserBack, RemoteKey.browserForward,
   };
 
   static void _send(List<void Function(ByteData input)> fill) {
@@ -116,7 +117,8 @@ class WindowsInput implements InputDriver {
 
   @override
   void key(RemoteKey key, bool down) {
-    final vk = keys[key]!;
+    final vk = keys[key];
+    if (vk == null) return; // Windows has no brightness keys
     _send([
       _keyboard(
         vk,

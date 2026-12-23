@@ -6,7 +6,7 @@ import 'package:ffi/ffi.dart';
 import 'package:remoteit_shared/protocol.dart';
 
 import 'input.dart';
-import 'keyboard_layout.dart';
+import 'package:remoteit_shared/keyboard_layout.dart';
 
 /// A virtual mouse and keyboard made with the kernel's uinput, which works the
 /// same on Wayland and X11. Constants come from linux/uinput.h and
@@ -54,6 +54,8 @@ class LinuxInput implements InputDriver {
     RemoteKey.playPause: 164, RemoteKey.nextTrack: 163,
     RemoteKey.previousTrack: 165, RemoteKey.stop: 166,
     RemoteKey.printScreen: 99,
+    RemoteKey.browserBack: 158, RemoteKey.browserForward: 159,
+    RemoteKey.brightnessUp: 225, RemoteKey.brightnessDown: 224,
   };
 
   static final _libc = DynamicLibrary.process();
@@ -185,8 +187,9 @@ class LinuxInput implements InputDriver {
       _emit([(_evKey, buttons[button]!, down ? 1 : 0)]);
 
   @override
-  void key(RemoteKey key, bool down) =>
-      _emit([(_evKey, keys[key]!, down ? 1 : 0)]);
+  void key(RemoteKey key, bool down) {
+    if (keys[key] case final code?) _emit([(_evKey, code, down ? 1 : 0)]);
+  }
 
   @override
   void text(String text) {

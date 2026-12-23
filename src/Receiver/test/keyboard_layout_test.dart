@@ -3,7 +3,7 @@ import 'dart:io';
 
 import 'package:ffi/ffi.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:remote_receiver/input/keyboard_layout.dart';
+import 'package:remoteit_shared/keyboard_layout.dart';
 
 /// Types through libxkbcommon, the library every Wayland and X11 desktop uses
 /// to turn keys into characters, so the tables are checked against the truth.

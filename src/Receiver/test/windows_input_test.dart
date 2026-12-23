@@ -51,7 +51,14 @@ void main() {
   });
 
   test('every key has a code', () {
+    const none = {
+      RemoteKey.overview,
+      RemoteKey.showDesktop,
+      RemoteKey.brightnessUp,
+      RemoteKey.brightnessDown,
+    };
     for (final k in RemoteKey.values) {
+      if (none.contains(k)) continue;
       expect(WindowsInput.keys[k], isNotNull, reason: k.name);
     }
   });
