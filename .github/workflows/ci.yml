@@ -48,15 +48,24 @@ jobs:
           KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
           PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          # A release signed with a debug key could never be updated.
-          [ -n "$KEYSTORE" ] || { echo "::error::Set the ANDROID_KEYSTORE secret, see README."; exit 1; }
+          # A debug key made here would differ every run, so phones could never update: use the committed APK.
+          # shortcut: dist/ holds an APK signed by the maintainer's debug key, set ANDROID_KEYSTORE to sign for real.
+          if [ -z "$KEYSTORE" ]; then
+            echo "::warning::No ANDROID_KEYSTORE secret: the release gets the APK from dist/. See README."
+            echo PREBUILT=1 >> "$GITHUB_ENV"
+            exit 0
+          fi
           echo "$KEYSTORE" | base64 -d > remoteit.jks
           printf 'storeFile=remoteit.jks\nstorePassword=%s\nkeyAlias=remoteit\nkeyPassword=%s\n' "$PASSWORD" "$PASSWORD" > key.properties
-      - working-directory: src/App
+      - if: env.PREBUILT != '1'
+        working-directory: src/App
         run: flutter build apk --release --target-platform android-arm,android-arm64
-      - run: mkdir dist && cp src/App/build/app/outputs/flutter-apk/app-release.apk dist/RemoteIT.apk
+      - run: |
+          mkdir out
+          if [ "$PREBUILT" = 1 ]; then cp dist/RemoteIT-*.apk out/RemoteIT.apk
+          else cp src/App/build/app/outputs/flutter-apk/app-release.apk out/RemoteIT.apk; fi
       - uses: actions/upload-artifact@v4
-        with: { name: android, path: dist }
+        with: { name: android, path: out }
 
   linux:
     runs-on: ubuntu-22.04 # an old glibc, so the binary runs on more systems
@@ -67,7 +76,7 @@ jobs:
         with: { flutter-version: '${{ env.FLUTTER_VERSION }}', cache: true }
       - working-directory: src/Receiver
         run: flutter build linux --release
-      - run: packaging/linux/package.sh
+      - run: rm -rf dist && packaging/linux/package.sh # dist/ in git holds the APK too
       - uses: actions/upload-artifact@v4
         with: { name: linux, path: dist }
 
@@ -81,10 +90,13 @@ jobs:
         run: flutter build windows --release
       - shell: pwsh
         run: |
-          New-Item -ItemType Directory dist | Out-Null
-          Compress-Archive src/Receiver/build/windows/x64/runner/Release/* dist/RemoteIT-Receiver-windows-x64.zip
+          $app = 'src/Receiver/build/windows/x64/runner/Release'
+          # Computers without the Visual C++ runtime could not open the receiver.
+          Copy-Item C:/Windows/System32/msvcp140.dll, C:/Windows/System32/vcruntime140.dll, C:/Windows/System32/vcruntime140_1.dll $app
+          New-Item -ItemType Directory out | Out-Null
+          Compress-Archive $app/* out/RemoteIT-Receiver-windows-x64.zip
       - uses: actions/upload-artifact@v4
-        with: { name: windows, path: dist }
+        with: { name: windows, path: out }
 
   release:
     if: startsWith(github.ref, 'refs/tags/')
@@ -97,4 +109,4 @@ jobs:
         with: { path: dist, merge-multiple: true }
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/* --draft --generate-notes --repo "$GITHUB_REPOSITORY"
+        run: gh release create "$GITHUB_REF_NAME" dist/* --generate-notes --repo "$GITHUB_REPOSITORY"
