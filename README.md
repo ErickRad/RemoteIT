@@ -35,16 +35,14 @@ iOS and macOS are not supported. The iOS project is in the repository but nobody
 7. [Problems](#7-problems)
 8. [Build it yourself](#8-build-it-yourself)
 
-Ready-made files are in the [`dist`](dist) folder of this repository:
+Download what you need from [Releases](https://github.com/ErickRad/RemoteIT/releases/latest), under **Assets**:
 
 | File | For |
 |---|---|
-| `RemoteIT-2.0.0.apk` | Android phones |
+| `RemoteIT.apk` | Android phones |
+| `RemoteIT-Receiver-windows-x64.zip` | Windows 10 and 11 |
 | `remoteit-receiver_2.0.0_amd64.deb` | Debian, Ubuntu, Mint, KDE neon, Pop!_OS |
 | `remoteit-receiver-2.0.0-linux-x64.tar.gz` | Any other 64-bit Linux |
-
-There is no ready-made Windows file yet: build it as shown in
-[Build the receiver for Windows](#build-the-receiver-for-windows).
 
 ## 1. Install the receiver on the computer
 
@@ -52,7 +50,7 @@ The receiver is the small app on the computer that the phone talks to.
 
 ### Debian, Ubuntu, Mint, KDE neon
 
-1. Download `remoteit-receiver_2.0.0_amd64.deb` from [`dist`](dist).
+1. Download `remoteit-receiver_2.0.0_amd64.deb` from [Releases](https://github.com/ErickRad/RemoteIT/releases/latest).
 2. Open a terminal in the folder where it was saved and run:
 
    ```sh
@@ -65,7 +63,7 @@ To uninstall: `sudo apt remove remoteit-receiver`.
 
 ### Other Linux distributions
 
-1. Download `remoteit-receiver-2.0.0-linux-x64.tar.gz` from [`dist`](dist).
+1. Download `remoteit-receiver-2.0.0-linux-x64.tar.gz` from [Releases](https://github.com/ErickRad/RemoteIT/releases/latest).
 2. Unpack and install it:
 
    ```sh
@@ -82,10 +80,17 @@ The receiver needs GTK 3, which every desktop Linux already has.
 
 ### Windows
 
-1. Build it as shown in [Build the receiver for Windows](#build-the-receiver-for-windows), or get
-   the folder from someone who did.
-2. Run `RemoteIT-Receiver.exe` from that folder.
-3. When Windows asks, allow it on **private networks**.
+1. Download `RemoteIT-Receiver-windows-x64.zip` from [Releases](https://github.com/ErickRad/RemoteIT/releases/latest).
+2. Right-click the file, choose **Extract All**, and pick a folder that stays, such as
+   `Documents\RemoteIT`. Do not run it from inside the zip.
+3. Open the folder and run `RemoteIT-Receiver.exe`.
+4. Windows may say "Windows protected your PC", because the app is not signed. Click
+   **More info**, then **Run anyway**. It only asks once.
+5. When Windows asks about the firewall, allow it on **private networks**.
+6. To find it again, right-click `RemoteIT-Receiver.exe` and choose **Pin to Start**, or turn on
+   **Open when I log in** (below).
+
+Keep the whole folder together: the `.exe` needs the files next to it.
 
 ### Open it when you log in
 
@@ -94,14 +99,14 @@ connect without you touching the computer.
 
 ## 2. Install the app on the phone
 
-1. Download `RemoteIT-2.0.0.apk` from [`dist`](dist) on the phone, or copy it there.
+1. On the phone, open [Releases](https://github.com/ErickRad/RemoteIT/releases/latest) and download `RemoteIT.apk`.
 2. Open the file. If Android asks, allow your browser or file manager to install unknown apps.
 3. Tap **Install**.
 
 If you had RemoteIT version 1, uninstall it first: version 2 is a new app.
 
 From a computer with [adb](https://developer.android.com/tools/adb) you can also run
-`adb install dist/RemoteIT-2.0.0.apk`.
+`adb install RemoteIT.apk`.
 
 ## 3. Pair the phone
 
@@ -275,7 +280,7 @@ Needs [Flutter](https://docs.flutter.dev/get-started/install) 3.41 or newer.
 | [`src/Receiver`](src/Receiver) | Computer app |
 | [`src/Shared`](src/Shared) | Protocol and design system used by both |
 | [`packaging`](packaging) | Icon and Linux packages |
-| [`dist`](dist) | Built files, ready to install |
+| [`dist`](dist) | Built files, the same as in Releases |
 
 ### Run the tests
 
@@ -344,9 +349,16 @@ keytool -genkey -v -keystore remoteit.jks -keyalg RSA -keysize 4096 -validity 10
 To sign on your machine, create `src/App/android/key.properties` (git ignores it) with
 `storeFile`, `storePassword`, `keyAlias` and `keyPassword`.
 
-To build releases on GitHub, add these secrets to the repository: `ANDROID_KEYSTORE` (the file in
-base64, from `base64 -w0 remoteit.jks`) and `ANDROID_KEYSTORE_PASSWORD`. Then push a tag such as
-`v2.0.0`: the workflow builds everything and opens a draft release.
+To publish a release on GitHub, push a tag such as `v2.0.0`:
+
+```sh
+git tag v2.0.0 && git push origin v2.0.0
+```
+
+The workflow tests everything, builds the Windows and Linux receivers and the APK, and publishes
+them under Releases. Until the repository has the secrets `ANDROID_KEYSTORE` (the file in base64,
+from `base64 -w0 remoteit.jks`) and `ANDROID_KEYSTORE_PASSWORD`, the release carries the APK from
+`dist`, so build it and commit it first.
 
 ## License
 
