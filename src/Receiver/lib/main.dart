@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:remoteit_shared/ui.dart';
 
 import 'receiver.dart';
@@ -38,6 +39,14 @@ void main() {
       return AppExitResponse.exit;
     },
   );
+  // Closing the window only hides it, so a phone asking to pair brings it back.
+  const window = MethodChannel('remoteit/window');
+  var asking = false;
+  receiver.addListener(() {
+    final now = receiver.host.pairingRequest != null;
+    if (now && !asking) window.invokeMethod<void>('show');
+    asking = now;
+  });
   runApp(ReceiverApp(home: ReceiverHome(receiver)));
 }
 

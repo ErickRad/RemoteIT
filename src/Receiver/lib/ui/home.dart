@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:ui' show AppExitType;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -395,6 +396,14 @@ class _ThisComputer extends StatelessWidget {
         subtitle: 'So your phone can connect without touching the computer',
         value: receiver.startsAtLogin,
         onChanged: receiver.setStartsAtLogin,
+      ),
+      ControlRow(
+        title: 'Quit RemoteIT Receiver',
+        subtitle: 'Closing the window keeps it running, so phones still work',
+        onTap: () {
+          receiver.host.stop();
+          ServicesBinding.instance.exitApplication(AppExitType.required);
+        },
       ),
     ],
   );
