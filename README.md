@@ -41,8 +41,8 @@ Download what you need from [Releases](https://github.com/ErickRad/RemoteIT/rele
 |---|---|
 | `RemoteIT.apk` | Android phones |
 | `RemoteIT-Receiver-windows-x64.zip` | Windows 10 and 11 |
-| `remoteit-receiver_2.0.0_amd64.deb` | Debian, Ubuntu, Mint, KDE neon, Pop!_OS |
-| `remoteit-receiver-2.0.0-linux-x64.tar.gz` | Any other 64-bit Linux |
+| `remoteit-receiver_2.0.1_amd64.deb` | Debian, Ubuntu, Mint, KDE neon, Pop!_OS |
+| `remoteit-receiver-2.0.1-linux-x64.tar.gz` | Any other 64-bit Linux |
 
 ## 1. Install the receiver on the computer
 
@@ -50,11 +50,11 @@ The receiver is the small app on the computer that the phone talks to.
 
 ### Debian, Ubuntu, Mint, KDE neon
 
-1. Download `remoteit-receiver_2.0.0_amd64.deb` from [Releases](https://github.com/ErickRad/RemoteIT/releases/latest).
+1. Download `remoteit-receiver_2.0.1_amd64.deb` from [Releases](https://github.com/ErickRad/RemoteIT/releases/latest).
 2. Open a terminal in the folder where it was saved and run:
 
    ```sh
-   sudo apt install ./remoteit-receiver_2.0.0_amd64.deb
+   sudo apt install ./remoteit-receiver_2.0.1_amd64.deb
    ```
 
 3. Open **RemoteIT Receiver** from the applications menu.
@@ -63,12 +63,12 @@ To uninstall: `sudo apt remove remoteit-receiver`.
 
 ### Other Linux distributions
 
-1. Download `remoteit-receiver-2.0.0-linux-x64.tar.gz` from [Releases](https://github.com/ErickRad/RemoteIT/releases/latest).
+1. Download `remoteit-receiver-2.0.1-linux-x64.tar.gz` from [Releases](https://github.com/ErickRad/RemoteIT/releases/latest).
 2. Unpack and install it:
 
    ```sh
-   tar xf remoteit-receiver-2.0.0-linux-x64.tar.gz
-   cd remoteit-receiver-2.0.0-linux-x64
+   tar xf remoteit-receiver-2.0.1-linux-x64.tar.gz
+   cd remoteit-receiver-2.0.1-linux-x64
    sudo ./install.sh
    ```
 
@@ -91,6 +91,12 @@ The receiver needs GTK 3, which every desktop Linux already has.
    **Open when I log in** (below).
 
 Keep the whole folder together: the `.exe` needs the files next to it.
+
+### Closing the window
+
+Closing the window does not stop the receiver: the phone keeps working over Wi-Fi. Open
+**RemoteIT Receiver** again from the menu to bring the window back. It also comes back by itself
+when a phone asks to pair. To stop it, click **Quit RemoteIT Receiver** under **This computer**.
 
 ### Open it when you log in
 
